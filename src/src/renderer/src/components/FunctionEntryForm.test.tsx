@@ -38,108 +38,110 @@ function renderForm(overrides: Partial<FormProps> = {}): void {
   )
 }
 
-describe('FunctionEntryForm', () => {
-  it('機能追加モードでは見出しに「機能を追加」と表示する', () => {
-    renderForm()
+describe('機能入力フォーム', () => {
+  describe('モードによる見出しの切り替え', () => {
+    it('機能追加モードでは見出しに「機能を追加」と表示する', () => {
+      renderForm()
 
-    const heading = screen.getByRole('heading', {
-      name: /機能を追加$/
+      const heading = screen.getByRole('heading', {
+        name: /機能を追加$/
+      })
+      expect(heading.textContent).toBe('機能を追加')
     })
-    expect(heading.textContent).toBe('機能を追加')
-  })
 
-  it('機能編集モードでは見出しに「機能を編集」と表示する', () => {
-    renderForm({ isEditing: true })
+    it('機能編集モードでは見出しに「機能を編集」と表示する', () => {
+      renderForm({ isEditing: true })
 
-    const heading = screen.getByRole('heading', {
-      name: /機能を編集$/
+      const heading = screen.getByRole('heading', {
+        name: /機能を編集$/
+      })
+      expect(heading.textContent).toBe('機能を編集')
     })
-    expect(heading.textContent).toBe('機能を編集')
   })
 
-  it('Function Type のヘルプボタンをクリックするとダイアログが開閉する', () => {
-    renderForm()
+  describe('用語ヘルプダイアログの表示', () => {
+    it.each([
+      [
+        'Function Type',
+        'function-help-button-functionType',
+        'Function Type とは？',
+        'EI（External Input）'
+      ],
+      [
+        'FTR/RET',
+        'function-help-button-reference',
+        'FTR/RET とは？',
+        'FTR（File Type Referenced）'
+      ],
+      ['DET', 'function-help-button-det', 'DET とは？', 'Data Element']
+    ] as const)(
+      '%s のヘルプボタンをクリックすると説明ダイアログが開閉する',
+      (_label, buttonTestId, expectedTitle, expectedDescription) => {
+        renderForm()
 
-    const [helpButton] = screen.getAllByTestId('function-help-button-functionType')
-    expect(screen.queryByTestId('function-help-dialog-title')).toBeNull()
+        const [helpButton] = screen.getAllByTestId(buttonTestId)
+        expect(screen.queryByTestId('function-help-dialog-title')).toBeNull()
 
-    fireEvent.click(helpButton)
+        fireEvent.click(helpButton)
 
-    expect(screen.getByTestId('function-help-dialog-title').textContent).toBe(
-      'Function Type とは？'
-    )
-    expect(screen.getByTestId('function-help-dialog-description').textContent).toContain(
-      'EI（External Input）'
-    )
+        expect(screen.getByTestId('function-help-dialog-title').textContent).toBe(expectedTitle)
+        expect(screen.getByTestId('function-help-dialog-description').textContent).toContain(
+          expectedDescription
+        )
 
-    fireEvent.click(screen.getByTestId('function-help-dialog-close'))
+        fireEvent.click(screen.getByTestId('function-help-dialog-close'))
 
-    expect(screen.queryByTestId('function-help-dialog-title')).toBeNull()
-  })
-
-  it('FTR/RET のヘルプボタンをクリックするとダイアログが開閉する', () => {
-    renderForm()
-
-    const [referenceHelpButton] = screen.getAllByTestId('function-help-button-reference')
-    fireEvent.click(referenceHelpButton)
-
-    expect(screen.getByTestId('function-help-dialog-title').textContent).toBe('FTR/RET とは？')
-    expect(screen.getByTestId('function-help-dialog-description').textContent).toContain(
-      'FTR（File Type Referenced）'
-    )
-
-    fireEvent.click(screen.getByTestId('function-help-dialog-close'))
-
-    expect(screen.queryByTestId('function-help-dialog-title')).toBeNull()
-  })
-
-  it('DET のヘルプボタンをクリックするとダイアログに DET の説明を表示する', () => {
-    renderForm()
-
-    const [detHelpButton] = screen.getAllByTestId('function-help-button-det')
-    fireEvent.click(detHelpButton)
-
-    expect(screen.getByTestId('function-help-dialog-title').textContent).toBe('DET とは？')
-    expect(screen.getByTestId('function-help-dialog-description').textContent).toContain(
-      'Data Element'
+        expect(screen.queryByTestId('function-help-dialog-title')).toBeNull()
+      }
     )
   })
 
-  it('プレビューがあるとき難易度とFPをバッジに表示し、無いとき「入力待ち」を表示する', () => {
-    renderForm({ preview: { difficulty: 'Average', functionPoints: 4 } })
-    expect(screen.getByTestId('function-preview').textContent).toBe('Average / 4 FP')
+  describe('難易度と FP のプレビュー表示', () => {
+    it('プレビューがあるときは難易度と FP をバッジに表示する', () => {
+      renderForm({ preview: { difficulty: 'Average', functionPoints: 4 } })
+      expect(screen.getByTestId('function-preview').textContent).toBe('Average / 4 FP')
+    })
+
+    it('プレビューが無いときはバッジに「入力待ち」を表示する', () => {
+      renderForm({ preview: null })
+      expect(screen.getByTestId('function-preview').textContent).toBe('入力待ち')
+    })
   })
 
-  it('プレビューが無いときバッジに「入力待ち」を表示する', () => {
-    renderForm({ preview: null })
-    expect(screen.getByTestId('function-preview').textContent).toBe('入力待ち')
+  describe('アコーディオンの折りたたみ制御', () => {
+    it('追加モードで折りたたむと入力フォームを隠す', () => {
+      renderForm()
+      expect(screen.getByTestId('det-input')).toBeTruthy()
+
+      fireEvent.click(screen.getByTestId('function-form-accordion-button'))
+
+      expect(screen.queryByTestId('det-input')).toBeNull()
+    })
+
+    it('編集モードでは折りたたみ操作をしても入力フォームを表示し続ける', () => {
+      renderForm({ isEditing: true })
+
+      fireEvent.click(screen.getByTestId('function-form-accordion-button'))
+
+      expect(screen.getByTestId('det-input')).toBeTruthy()
+      expect(screen.getByTestId('cancel-edit-button')).toBeTruthy()
+    })
   })
 
-  it('追加モードでアコーディオンを閉じると入力フォームを隠す', () => {
-    renderForm()
-    expect(screen.getByTestId('det-input')).toBeTruthy()
+  describe('送信ボタンの有効・無効', () => {
+    it('送信できない入力のときは追加ボタンを無効化する', () => {
+      renderForm({ canSubmit: false, isBusy: false })
+      expect(screen.getByTestId('add-function-button')).toHaveProperty('disabled', true)
+    })
 
-    fireEvent.click(screen.getByTestId('function-form-accordion-button'))
+    it('処理中は送信できる入力でも追加ボタンを無効化する', () => {
+      renderForm({ canSubmit: true, isBusy: true })
+      expect(screen.getByTestId('add-function-button')).toHaveProperty('disabled', true)
+    })
 
-    expect(screen.queryByTestId('det-input')).toBeNull()
-  })
-
-  it('編集モードでは折りたたみ操作をしても入力フォームを表示し続ける', () => {
-    renderForm({ isEditing: true })
-
-    fireEvent.click(screen.getByTestId('function-form-accordion-button'))
-
-    expect(screen.getByTestId('det-input')).toBeTruthy()
-    expect(screen.getByTestId('cancel-edit-button')).toBeTruthy()
-  })
-
-  it('canSubmit が false または isBusy のとき追加ボタンを無効化する', () => {
-    renderForm({ canSubmit: false })
-    expect(screen.getByTestId('add-function-button')).toHaveProperty('disabled', true)
-  })
-
-  it('canSubmit が true かつ isBusy でないとき追加ボタンを有効化する', () => {
-    renderForm({ canSubmit: true, isBusy: false })
-    expect(screen.getByTestId('add-function-button')).toHaveProperty('disabled', false)
+    it('送信できる入力かつ処理中でないときは追加ボタンを有効化する', () => {
+      renderForm({ canSubmit: true, isBusy: false })
+      expect(screen.getByTestId('add-function-button')).toHaveProperty('disabled', false)
+    })
   })
 })

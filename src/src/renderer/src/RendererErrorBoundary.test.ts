@@ -23,7 +23,7 @@ function dispatchUnhandledRejection(reason: unknown): void {
   })
 }
 
-describe('RendererErrorBoundary', () => {
+describe('レンダラーのエラー境界', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     cleanup()
@@ -203,8 +203,8 @@ describe('RendererErrorBoundary', () => {
     })
   })
 
-  describe('ユーティリティ関数', () => {
-    describe('normalizeError', () => {
+  describe('エラーの正規化と再読み込み', () => {
+    describe('エラーの正規化', () => {
       it('Error インスタンスをそのまま返す', () => {
         const error = new Error('boom')
 
@@ -227,7 +227,7 @@ describe('RendererErrorBoundary', () => {
       })
     })
 
-    describe('reloadRenderer', () => {
+    describe('画面の再読み込み', () => {
       it('window.location.reload を実行する', () => {
         const reloadSpy = vi.fn()
         const originalLocation = window.location
