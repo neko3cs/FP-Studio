@@ -29,6 +29,7 @@ export default defineConfig({
         'src/main/repositories/settings-parsing.ts',
         'src/main/services/studio-service.ts',
         'src/renderer/src/RendererErrorBoundary.tsx',
+        'src/renderer/src/rendererErrorUtils.ts',
         'src/renderer/src/components/FunctionEntryForm.tsx',
         'src/renderer/src/components/ProjectSummaryCards.tsx',
         'src/renderer/src/components/SettingsPanel.tsx',
@@ -37,7 +38,7 @@ export default defineConfig({
         'src/renderer/src/hooks/useProjectForm.ts',
         'src/renderer/src/hooks/useProjectProductivityForm.ts'
       ],
-      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],
       thresholds: {
         branches: 80
       }

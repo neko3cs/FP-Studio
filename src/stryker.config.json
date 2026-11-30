@@ -22,6 +22,7 @@
     "src/main/repositories/settings-parsing.ts",
     "src/main/services/studio-service.ts",
     "src/renderer/src/RendererErrorBoundary.tsx",
+    "src/renderer/src/rendererErrorUtils.ts",
     "src/renderer/src/hooks/useFunctionEntryForm.ts",
     "src/renderer/src/hooks/useProjectForm.ts",
     "src/renderer/src/hooks/useProjectProductivityForm.ts"
