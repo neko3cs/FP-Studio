@@ -28,7 +28,7 @@
     "test:integration": "vitest run --project integration",
     "test:coverage": "vitest run --coverage",
     "test:mutation": "stryker run",
-    "test:pbt": "vitest run src/shared/fp.pbt.test.ts",
+    "test:pbt": "vitest run .pbt.test.",
     "test:watch": "vitest",
     "test:e2e": "pnpm run native:electron && pnpm build && playwright test",
     "test:e2e:headed": "pnpm run native:electron && pnpm build && playwright test --headed"

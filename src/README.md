@@ -65,6 +65,7 @@ npm run test:mutation
 ### テスト実行の役割
 
 - `npm run test`: Vitest による単体テスト。ソースコードのロジックを網羅的に確認します。
+- `pnpm test:pbt`: Vitest のファイルフィルタ（`.pbt.test.` の部分一致）で `*.pbt.test.ts` のみ実行します。ファイルは `vitest.config.ts` の `unit` または `integration` の `include` 配下に配置する必要があり、新規追加時は `pnpm exec vitest list .pbt.test. --filesOnly` で実行対象に含まれているか確認してください。
 - `npm run test:coverage`: Vitest に `coverage` オプションを追加し、`src/coverage/` に HTML レポートを出力します。ターミナルにもサマリーが表示されます。
 - `npm run test:mutation`: Stryker を使った mutation testing。既存テストが意図したとおりにコードの変化を検出できるかを確かめます。
 
