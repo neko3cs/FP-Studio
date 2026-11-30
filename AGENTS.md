@@ -27,7 +27,9 @@ Run everything from `src/` (the pnpm workspace root), not the repo root.
 pnpm format
 pnpm lint
 pnpm typecheck
-pnpm test            # Vitest
+pnpm test            # Vitest (unit + integration)
+pnpm test:unit       # Vitest --project unit
+pnpm test:integration # Vitest --project integration
 pnpm test:coverage
 pnpm test:mutation   # Stryker, slow
 pnpm test:e2e        # Playwright; does a full build first
