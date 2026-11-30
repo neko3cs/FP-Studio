@@ -7,8 +7,8 @@ import { STUDIO_CHANNELS } from '@shared/ipc'
 import { registerStudioIpcHandlers } from './register-handlers'
 import type { StudioIpcHandlers } from './handlers'
 
-describe('registerStudioIpcHandlers', () => {
-  it('既存ハンドラーを解除して新しいハンドラーを登録する', async () => {
+describe('業務用 IPC チャンネルの登録', () => {
+  it('既存ハンドラーを解除して全業務用チャンネルを登録し、各ハンドラーへ委譲する', async () => {
     const projectSummary: ProjectSummary = {
       id: 'p1',
       name: '案件A',
@@ -113,6 +113,12 @@ describe('registerStudioIpcHandlers', () => {
     await expect(
       registeredHandlers.get(STUDIO_CHANNELS.exportProjectToExcel)?.({}, { projectId: 'p1' })
     ).resolves.toBeUndefined()
+    await expect(
+      registeredHandlers.get(STUDIO_CHANNELS.duplicateProject)?.({}, { projectId: 'p1' })
+    ).resolves.toEqual(projectDetail)
+    await expect(
+      registeredHandlers.get(STUDIO_CHANNELS.renameProject)?.({}, { projectId: 'p1', name: '改名' })
+    ).resolves.toEqual(projectDetail)
 
     expect(handlers.listProjects).toHaveBeenCalledTimes(1)
     expect(handlers.getProject).toHaveBeenCalledWith({ projectId: 'p1' })
@@ -128,5 +134,7 @@ describe('registerStudioIpcHandlers', () => {
       productivity: 1.5
     })
     expect(handlers.exportProjectToExcel).toHaveBeenCalledWith({ projectId: 'p1' })
+    expect(handlers.duplicateProject).toHaveBeenCalledWith({ projectId: 'p1' })
+    expect(handlers.renameProject).toHaveBeenCalledWith({ projectId: 'p1', name: '改名' })
   })
 })
