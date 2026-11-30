@@ -3,48 +3,64 @@ import { describe, expect, it } from 'vitest'
 
 import { useProjectProductivityForm } from './useProjectProductivityForm'
 
-describe('useProjectProductivityForm', () => {
-  it('初期値を文字列で管理する', () => {
-    const { result } = renderHook(() => useProjectProductivityForm(1.25))
+describe('生産性入力フォームの状態管理', () => {
+  describe('初期状態と入力更新', () => {
+    it('初期値を小数第 2 位の文字列で保持する', () => {
+      const { result } = renderHook(() => useProjectProductivityForm(1.25))
 
-    expect(result.current.productivity).toBe('1.25')
-    expect(result.current.canSubmit).toBe(false)
+      expect(result.current.productivity).toBe('1.25')
+      expect(result.current.canSubmit).toBe(false)
+    })
+
+    it('現在値と異なる正の数値へ更新すると保存できる状態になる', () => {
+      const { result } = renderHook(() => useProjectProductivityForm(1))
+
+      act(() => {
+        result.current.updateValue('1.5')
+      })
+
+      expect(result.current.productivity).toBe('1.5')
+      expect(result.current.canSubmit).toBe(true)
+    })
   })
 
-  it('入力値を更新できる', () => {
-    const { result } = renderHook(() => useProjectProductivityForm(1))
+  describe('送信可否の判定', () => {
+    it('現在値と同じ生産性を入力したときは保存できない', () => {
+      const { result } = renderHook(() => useProjectProductivityForm(1.25))
 
-    act(() => {
-      result.current.updateValue('1.5')
+      act(() => {
+        result.current.updateValue('1.5')
+      })
+      expect(result.current.canSubmit).toBe(true)
+
+      act(() => {
+        result.current.updateValue('1.25')
+      })
+      expect(result.current.canSubmit).toBe(false)
     })
 
-    expect(result.current.productivity).toBe('1.5')
-    expect(result.current.canSubmit).toBe(true)
+    it.each(['0', '-1', 'abc', ''])('不正な値（%s）では保存できない', (invalidValue) => {
+      const { result } = renderHook(() => useProjectProductivityForm(1))
+
+      act(() => {
+        result.current.updateValue(invalidValue)
+      })
+
+      expect(result.current.canSubmit).toBe(false)
+    })
   })
 
-  it('reset で現在値を baseline に揃える', () => {
-    const { result } = renderHook(() => useProjectProductivityForm(1))
+  describe('リセット', () => {
+    it('リセットすると新しい現在値を基準に揃えて保存不可へ戻す', () => {
+      const { result } = renderHook(() => useProjectProductivityForm(1))
 
-    act(() => {
-      result.current.updateValue('1.5')
-      result.current.reset(1.5)
+      act(() => {
+        result.current.updateValue('1.5')
+        result.current.reset(1.5)
+      })
+
+      expect(result.current.productivity).toBe('1.50')
+      expect(result.current.canSubmit).toBe(false)
     })
-
-    expect(result.current.productivity).toBe('1.50')
-    expect(result.current.canSubmit).toBe(false)
-  })
-
-  it('ゼロ以下や非数では送信できない', () => {
-    const { result } = renderHook(() => useProjectProductivityForm(1))
-
-    act(() => {
-      result.current.updateValue('0')
-    })
-    expect(result.current.canSubmit).toBe(false)
-
-    act(() => {
-      result.current.updateValue('abc')
-    })
-    expect(result.current.canSubmit).toBe(false)
   })
 })
