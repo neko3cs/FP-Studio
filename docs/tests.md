@@ -48,6 +48,7 @@
 | 静的検査 | 書式・静的解析・型 | Prettier、ESLint、TypeScript |
 
 - テスト名は `describe` / `it` をすべて日本語の自然文で書き、入れ子の `describe` で機能・操作ごとに束ねる（[共通実装規約](architecture.md#共通実装規約)）。テストスイートが仕様書として読めることを狙っている
+- ユニットテストとインテグレーションテストは対象ソースと同じ階層に配置しつつ、`vitest.config.ts` の `projects`（`unit` / `integration`）で分類する。`pnpm test:unit`・`pnpm test:integration`・`pnpm test:e2e` でレベルごとに実行できる
 - 業務ルールの表（[specification.md](specification.md#業務ルール)）はテストケースではない。テストはその行を写して書く
 
 ### 非機能要件の検証

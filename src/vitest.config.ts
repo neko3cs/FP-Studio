@@ -4,17 +4,47 @@ import { defineConfig } from 'vitest/config'
 
 const setupFile = resolve('src/test/setup.ts')
 
+const sharedResolve = {
+  alias: {
+    '@renderer': resolve('src/renderer/src'),
+    '@shared': resolve('src/shared')
+  }
+}
+
 export default defineConfig({
-  resolve: {
-    alias: {
-      '@renderer': resolve('src/renderer/src'),
-      '@shared': resolve('src/shared')
-    }
-  },
+  resolve: sharedResolve,
   test: {
-    environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
-    setupFiles: [setupFile],
+    projects: [
+      {
+        resolve: sharedResolve,
+        test: {
+          name: 'unit',
+          environment: 'jsdom',
+          setupFiles: [setupFile],
+          include: [
+            'src/shared/**/*.test.ts',
+            'src/main/app-paths.test.ts',
+            'src/main/repositories/settings-parsing.test.ts',
+            'src/renderer/src/hooks/**/*.test.ts',
+            'src/renderer/src/RendererErrorBoundary.test.ts'
+          ]
+        }
+      },
+      {
+        resolve: sharedResolve,
+        test: {
+          name: 'integration',
+          environment: 'jsdom',
+          setupFiles: [setupFile],
+          include: [
+            'src/main/services/**/*.test.ts',
+            'src/main/ipc/**/*.test.ts',
+            'src/main/export/**/*.test.ts',
+            'src/renderer/src/components/**/*.test.tsx'
+          ]
+        }
+      }
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'json-summary'],
