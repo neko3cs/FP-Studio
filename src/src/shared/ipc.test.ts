@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { STUDIO_CHANNELS } from './ipc'
 
-describe('STUDIO_CHANNELS', () => {
+describe('IPC チャンネル定義', () => {
   it('IPC チャンネル名を固定値として公開する', () => {
     expect(STUDIO_CHANNELS).toEqual({
       listProjects: 'studio:list-projects',

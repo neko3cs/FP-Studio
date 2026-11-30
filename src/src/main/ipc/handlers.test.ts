@@ -43,39 +43,84 @@ const projectDetail: ProjectDetail = {
 
 const settings: StudioSettings = DEFAULT_STUDIO_SETTINGS
 
-describe('createStudioIpcHandlers', () => {
-  it('全サービスメソッドの呼び出しを IPC ハンドラーから委譲する', async () => {
-    const service: StudioService = {
-      listProjects: vi.fn<StudioService['listProjects']>(() => [projectSummary]),
-      getProjectDetail: vi.fn<StudioService['getProjectDetail']>(() => null),
-      createProject: vi.fn<StudioService['createProject']>((input) => ({
-        ...projectDetail,
-        name: input.name,
-        description: input.description
-      })),
-      deleteProject: vi.fn(),
-      createFunctionEntry: vi.fn<StudioService['createFunctionEntry']>(() => projectDetail),
-      updateFunctionEntry: vi.fn<StudioService['updateFunctionEntry']>(() => projectDetail),
-      deleteFunctionEntry: vi.fn<StudioService['deleteFunctionEntry']>(() => projectDetail),
-      getSettings: vi.fn<StudioService['getSettings']>(() => settings),
-      updateSettings: vi.fn((input) => ({
-        ...DEFAULT_STUDIO_SETTINGS,
-        defaultProductivity:
-          input.defaultProductivity ?? DEFAULT_STUDIO_SETTINGS.defaultProductivity
-      })),
-      duplicateProject: vi.fn<StudioService['duplicateProject']>(() => projectDetail),
-      renameProject: vi.fn<StudioService['renameProject']>(() => projectDetail),
-      updateProjectProductivity: vi.fn<StudioService['updateProjectProductivity']>(
-        () => projectDetail
+function createMockService(overrides: Partial<StudioService> = {}): StudioService {
+  return {
+    listProjects: vi.fn<StudioService['listProjects']>(() => [projectSummary]),
+    getProjectDetail: vi.fn<StudioService['getProjectDetail']>(() => projectDetail),
+    createProject: vi.fn<StudioService['createProject']>((input) => ({
+      ...projectDetail,
+      name: input.name,
+      description: input.description
+    })),
+    deleteProject: vi.fn<StudioService['deleteProject']>(),
+    createFunctionEntry: vi.fn<StudioService['createFunctionEntry']>(() => projectDetail),
+    updateFunctionEntry: vi.fn<StudioService['updateFunctionEntry']>(() => projectDetail),
+    deleteFunctionEntry: vi.fn<StudioService['deleteFunctionEntry']>(() => projectDetail),
+    getSettings: vi.fn<StudioService['getSettings']>(() => settings),
+    updateSettings: vi.fn<StudioService['updateSettings']>((input) => ({
+      ...DEFAULT_STUDIO_SETTINGS,
+      defaultProductivity: input.defaultProductivity ?? DEFAULT_STUDIO_SETTINGS.defaultProductivity
+    })),
+    duplicateProject: vi.fn<StudioService['duplicateProject']>(() => projectDetail),
+    renameProject: vi.fn<StudioService['renameProject']>(() => projectDetail),
+    updateProjectProductivity: vi.fn<StudioService['updateProjectProductivity']>(
+      () => projectDetail
+    ),
+    ...overrides
+  }
+}
+
+describe('業務用 IPC ハンドラー', () => {
+  describe('サービス層への委譲', () => {
+    it('全サービスメソッドの呼び出しを IPC ハンドラーから委譲する', async () => {
+      const service = createMockService({
+        getProjectDetail: vi.fn<StudioService['getProjectDetail']>(() => null)
+      })
+      const handlers = createStudioIpcHandlers(service)
+
+      await expect(handlers.getProject({ projectId: 'p1' })).resolves.toBeNull()
+      await expect(handlers.listProjects()).resolves.toHaveLength(1)
+      await expect(
+        handlers.createFunctionEntry({
+          projectId: 'p1',
+          name: '新規機能',
+          functionType: 'EI',
+          det: 4,
+          referenceCount: 1,
+          note: '備考'
+        })
+      ).resolves.toEqual(projectDetail)
+      await handlers.createProject({ name: '新規案件', description: '説明' })
+      await expect(handlers.duplicateProject({ projectId: 'p1' })).resolves.toEqual(projectDetail)
+      await expect(handlers.renameProject({ projectId: 'p1', name: '改名案件' })).resolves.toEqual(
+        projectDetail
       )
-    }
+      await handlers.deleteProject({ projectId: 'p1' })
+      await handlers.updateFunctionEntry({
+        projectId: 'p1',
+        entryId: 'f1',
+        name: '機能',
+        functionType: 'EI',
+        det: 4,
+        referenceCount: 1,
+        note: ''
+      })
+      await expect(
+        handlers.deleteFunctionEntry({
+          projectId: 'p1',
+          entryId: 'f1'
+        })
+      ).resolves.toEqual(projectDetail)
+      await expect(handlers.getSettings()).resolves.toEqual(settings)
+      await handlers.updateSettings({ defaultProductivity: 1.25 })
+      await handlers.updateProjectProductivity({ projectId: 'p1', productivity: 1.5 })
 
-    const handlers = createStudioIpcHandlers(service)
-
-    await expect(handlers.getProject({ projectId: 'p1' })).resolves.toBeNull()
-    await expect(handlers.listProjects()).resolves.toHaveLength(1)
-    await expect(
-      handlers.createFunctionEntry({
+      expect(service.listProjects).toHaveBeenCalledTimes(1)
+      expect(service.getProjectDetail).toHaveBeenCalledWith('p1')
+      expect(service.createProject).toHaveBeenCalledWith({ name: '新規案件', description: '説明' })
+      expect(service.duplicateProject).toHaveBeenCalledWith({ projectId: 'p1' })
+      expect(service.renameProject).toHaveBeenCalledWith({ projectId: 'p1', name: '改名案件' })
+      expect(service.createFunctionEntry).toHaveBeenCalledWith({
         projectId: 'p1',
         name: '新規機能',
         functionType: 'EI',
@@ -83,58 +128,26 @@ describe('createStudioIpcHandlers', () => {
         referenceCount: 1,
         note: '備考'
       })
-    ).resolves.toEqual(projectDetail)
-    await handlers.createProject({ name: '新規案件', description: '説明' })
-    await handlers.deleteProject({ projectId: 'p1' })
-    await handlers.updateFunctionEntry({
-      projectId: 'p1',
-      entryId: 'f1',
-      name: '機能',
-      functionType: 'EI',
-      det: 4,
-      referenceCount: 1,
-      note: ''
-    })
-    await expect(
-      handlers.deleteFunctionEntry({
+      expect(service.deleteProject).toHaveBeenCalledWith('p1')
+      expect(service.updateFunctionEntry).toHaveBeenCalledWith({
+        projectId: 'p1',
+        entryId: 'f1',
+        name: '機能',
+        functionType: 'EI',
+        det: 4,
+        referenceCount: 1,
+        note: ''
+      })
+      expect(service.deleteFunctionEntry).toHaveBeenCalledWith({
         projectId: 'p1',
         entryId: 'f1'
       })
-    ).resolves.toEqual(projectDetail)
-    await expect(handlers.getSettings()).resolves.toEqual(settings)
-    await handlers.updateSettings({ defaultProductivity: 1.25 })
-    await handlers.updateProjectProductivity({ projectId: 'p1', productivity: 1.5 })
-
-    expect(service.listProjects).toHaveBeenCalledTimes(1)
-    expect(service.getProjectDetail).toHaveBeenCalledWith('p1')
-    expect(service.createProject).toHaveBeenCalledWith({ name: '新規案件', description: '説明' })
-    expect(service.createFunctionEntry).toHaveBeenCalledWith({
-      projectId: 'p1',
-      name: '新規機能',
-      functionType: 'EI',
-      det: 4,
-      referenceCount: 1,
-      note: '備考'
-    })
-    expect(service.deleteProject).toHaveBeenCalledWith('p1')
-    expect(service.updateFunctionEntry).toHaveBeenCalledWith({
-      projectId: 'p1',
-      entryId: 'f1',
-      name: '機能',
-      functionType: 'EI',
-      det: 4,
-      referenceCount: 1,
-      note: ''
-    })
-    expect(service.deleteFunctionEntry).toHaveBeenCalledWith({
-      projectId: 'p1',
-      entryId: 'f1'
-    })
-    expect(service.getSettings).toHaveBeenCalledTimes(1)
-    expect(service.updateSettings).toHaveBeenCalledWith({ defaultProductivity: 1.25 })
-    expect(service.updateProjectProductivity).toHaveBeenCalledWith({
-      projectId: 'p1',
-      productivity: 1.5
+      expect(service.getSettings).toHaveBeenCalledTimes(1)
+      expect(service.updateSettings).toHaveBeenCalledWith({ defaultProductivity: 1.25 })
+      expect(service.updateProjectProductivity).toHaveBeenCalledWith({
+        projectId: 'p1',
+        productivity: 1.5
+      })
     })
   })
 
@@ -144,21 +157,9 @@ describe('createStudioIpcHandlers', () => {
     })
 
     it('対象プロジェクトが存在しないときはエラーになる', async () => {
-      const service: StudioService = {
-        listProjects: vi.fn(() => [projectSummary]),
-        getProjectDetail: vi.fn(() => null),
-        createProject: vi.fn(),
-        deleteProject: vi.fn(),
-        createFunctionEntry: vi.fn(),
-        updateFunctionEntry: vi.fn(),
-        deleteFunctionEntry: vi.fn(),
-        getSettings: vi.fn(),
-        updateSettings: vi.fn(),
-        duplicateProject: vi.fn(),
-        renameProject: vi.fn(),
-        updateProjectProductivity: vi.fn()
-      }
-
+      const service = createMockService({
+        getProjectDetail: vi.fn(() => null)
+      })
       const handlers = createStudioIpcHandlers(service)
 
       await expect(handlers.exportProjectToExcel({ projectId: projectSummary.id })).rejects.toThrow(
@@ -168,36 +169,16 @@ describe('createStudioIpcHandlers', () => {
 
     it('保存ダイアログをキャンセルするとファイルを書き込まない', async () => {
       const workbook = { xlsx: { writeFile: vi.fn() } } as unknown as Workbook
-      const mockedBuildProjectWorkbook = vi.mocked(buildProjectWorkbook)
-      const mockedBuildDefaultExportFileName = vi.mocked(buildDefaultExportFileName)
-      const mockedGetFocusedWindow = vi.mocked(BrowserWindow.getFocusedWindow)
-      const mockedShowSaveDialog = vi.mocked(dialog.showSaveDialog)
+      vi.mocked(buildProjectWorkbook).mockReturnValue(workbook)
+      vi.mocked(buildDefaultExportFileName).mockReturnValue('出力ファイル.xlsx')
+      vi.mocked(BrowserWindow.getFocusedWindow).mockReturnValue(null)
+      vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: true, filePath: '' })
 
-      mockedBuildProjectWorkbook.mockReturnValue(workbook)
-      mockedBuildDefaultExportFileName.mockReturnValue('出力ファイル.xlsx')
-      mockedGetFocusedWindow.mockReturnValue(null)
-      mockedShowSaveDialog.mockResolvedValue({ canceled: true, filePath: '' })
-
-      const service: StudioService = {
-        listProjects: vi.fn(),
-        getProjectDetail: vi.fn(() => projectDetail),
-        createProject: vi.fn(),
-        duplicateProject: vi.fn(),
-        renameProject: vi.fn(),
-        deleteProject: vi.fn(),
-        createFunctionEntry: vi.fn(),
-        updateFunctionEntry: vi.fn(),
-        deleteFunctionEntry: vi.fn(),
-        getSettings: vi.fn(),
-        updateSettings: vi.fn(),
-        updateProjectProductivity: vi.fn()
-      }
-
-      const handlers = createStudioIpcHandlers(service)
+      const handlers = createStudioIpcHandlers(createMockService())
 
       await handlers.exportProjectToExcel({ projectId: projectSummary.id })
 
-      expect(mockedShowSaveDialog).toHaveBeenCalledWith({
+      expect(dialog.showSaveDialog).toHaveBeenCalledWith({
         defaultPath: '出力ファイル.xlsx',
         filters: [{ name: 'Excel Workbook', extensions: ['xlsx'] }],
         title: 'Excelへエクスポート'
@@ -205,34 +186,14 @@ describe('createStudioIpcHandlers', () => {
       expect(workbook.xlsx.writeFile).not.toHaveBeenCalled()
     })
 
-    it('filePath が空なら canceled=false でも書き込まない', async () => {
+    it('保存先パスが空のときはキャンセルでなくても書き込まない', async () => {
       const workbook = { xlsx: { writeFile: vi.fn() } } as unknown as Workbook
-      const mockedBuildProjectWorkbook = vi.mocked(buildProjectWorkbook)
-      const mockedBuildDefaultExportFileName = vi.mocked(buildDefaultExportFileName)
-      const mockedGetFocusedWindow = vi.mocked(BrowserWindow.getFocusedWindow)
-      const mockedShowSaveDialog = vi.mocked(dialog.showSaveDialog)
+      vi.mocked(buildProjectWorkbook).mockReturnValue(workbook)
+      vi.mocked(buildDefaultExportFileName).mockReturnValue('出力ファイル.xlsx')
+      vi.mocked(BrowserWindow.getFocusedWindow).mockReturnValue(null)
+      vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: false, filePath: '' })
 
-      mockedBuildProjectWorkbook.mockReturnValue(workbook)
-      mockedBuildDefaultExportFileName.mockReturnValue('出力ファイル.xlsx')
-      mockedGetFocusedWindow.mockReturnValue(null)
-      mockedShowSaveDialog.mockResolvedValue({ canceled: false, filePath: '' })
-
-      const service: StudioService = {
-        listProjects: vi.fn(),
-        getProjectDetail: vi.fn(() => projectDetail),
-        createProject: vi.fn(),
-        duplicateProject: vi.fn(),
-        renameProject: vi.fn(),
-        deleteProject: vi.fn(),
-        createFunctionEntry: vi.fn(),
-        updateFunctionEntry: vi.fn(),
-        deleteFunctionEntry: vi.fn(),
-        getSettings: vi.fn(),
-        updateSettings: vi.fn(),
-        updateProjectProductivity: vi.fn()
-      }
-
-      const handlers = createStudioIpcHandlers(service)
+      const handlers = createStudioIpcHandlers(createMockService())
 
       await handlers.exportProjectToExcel({ projectId: projectSummary.id })
 
@@ -241,39 +202,22 @@ describe('createStudioIpcHandlers', () => {
 
     it('保存ダイアログを確定すると指定パスにワークブックを書き込む', async () => {
       const workbook = { xlsx: { writeFile: vi.fn() } } as unknown as Workbook
-      const mockedBuildProjectWorkbook = vi.mocked(buildProjectWorkbook)
-      const mockedBuildDefaultExportFileName = vi.mocked(buildDefaultExportFileName)
-      const mockedGetFocusedWindow = vi.mocked(BrowserWindow.getFocusedWindow)
-      const mockedShowSaveDialog = vi.mocked(dialog.showSaveDialog)
       const dummyWindow = { id: 'window' } as unknown as BrowserWindow
+      vi.mocked(buildProjectWorkbook).mockReturnValue(workbook)
+      vi.mocked(buildDefaultExportFileName).mockReturnValue('出力ファイル.xlsx')
+      vi.mocked(BrowserWindow.getFocusedWindow).mockReturnValue(dummyWindow)
+      vi.mocked(dialog.showSaveDialog).mockResolvedValue({
+        canceled: false,
+        filePath: '/tmp/export.xlsx'
+      })
 
-      mockedBuildProjectWorkbook.mockReturnValue(workbook)
-      mockedBuildDefaultExportFileName.mockReturnValue('出力ファイル.xlsx')
-      mockedGetFocusedWindow.mockReturnValue(dummyWindow)
-      mockedShowSaveDialog.mockResolvedValue({ canceled: false, filePath: '/tmp/export.xlsx' })
-
-      const service: StudioService = {
-        listProjects: vi.fn(),
-        getProjectDetail: vi.fn(() => projectDetail),
-        createProject: vi.fn(),
-        duplicateProject: vi.fn(),
-        renameProject: vi.fn(),
-        deleteProject: vi.fn(),
-        createFunctionEntry: vi.fn(),
-        updateFunctionEntry: vi.fn(),
-        deleteFunctionEntry: vi.fn(),
-        getSettings: vi.fn(() => settings),
-        updateSettings: vi.fn(),
-        updateProjectProductivity: vi.fn()
-      }
-
-      const handlers = createStudioIpcHandlers(service)
+      const handlers = createStudioIpcHandlers(createMockService())
 
       await handlers.exportProjectToExcel({ projectId: projectSummary.id })
 
       // 同梱する難易度ルールと重みに設定の値を使うため、設定も渡す
-      expect(mockedBuildProjectWorkbook).toHaveBeenCalledWith(projectDetail, settings)
-      expect(mockedShowSaveDialog).toHaveBeenCalledWith(dummyWindow, {
+      expect(buildProjectWorkbook).toHaveBeenCalledWith(projectDetail, settings)
+      expect(dialog.showSaveDialog).toHaveBeenCalledWith(dummyWindow, {
         defaultPath: '出力ファイル.xlsx',
         filters: [{ name: 'Excel Workbook', extensions: ['xlsx'] }],
         title: 'Excelへエクスポート'
