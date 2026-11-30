@@ -20,7 +20,7 @@ const project: ProjectDetail = {
   entries: []
 }
 
-describe('ProjectSummaryCards', () => {
+describe('プロジェクト集計サマリー', () => {
   it('プロジェクト名・UFP・概算工数・機能件数をサマリーエリアに表示する', () => {
     render(
       <FluentProvider theme={webLightTheme}>
