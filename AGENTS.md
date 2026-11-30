@@ -31,13 +31,25 @@ pnpm test            # Vitest (unit + integration)
 pnpm test:unit       # Vitest --project unit
 pnpm test:integration # Vitest --project integration
 pnpm test:coverage
+pnpm test:pbt        # Vitest, property-based tests only (fast-check)
 pnpm test:mutation   # Stryker, slow
 pnpm test:e2e        # Playwright; does a full build first
 pnpm dev
 pnpm build
 ```
 
-Use the `test-code` skill for the full post-implementation quality gate.
+### Local Quality Gate
+
+Run this after every implementation, from `src/`. What each gate checks and its pass criteria are defined in `docs/tests.md` (品質ゲートと基準); this section only defines the order.
+
+1. **Static checks first, to get a clean base:**
+   1. `pnpm format` — keep formatting-only changes separate from functional changes; never mix them in the same edit. If `.github/` was touched, also run `pnpm exec prettier --check . ../.github`.
+   2. `pnpm lint` — resolve every warning and error, not just errors.
+   3. `pnpm typecheck`
+2. **Then the test sequence, in this order:** `pnpm test` → `pnpm test:coverage` → `pnpm test:pbt` → `pnpm test:e2e` → `pnpm test:mutation`.
+3. **Advance only when the previous step passes.** On failure, fix it and re-run from that step; if the fix changed source code, re-run the static checks before resuming the test sequence.
+
+Thresholds live only in `vitest.config.ts` and `stryker.config.json` — do not lower them to pass. When coverage or mutation score falls short, find the uncovered branches / surviving mutants in the reports (`coverage/`, `reports/mutation/`) and add boundary-value or branch tests.
 
 ### GitHub Actions
 
