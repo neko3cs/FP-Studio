@@ -37,7 +37,7 @@ function getSaveButton(): HTMLButtonElement {
 }
 
 // specification.md「設定ビュー」
-describe('SettingsPanel', () => {
+describe('設定ビュー', () => {
   describe('デフォルト生産性', () => {
     it('現在のデフォルト生産性を入力欄に表示する', () => {
       renderPanel({ defaultProductivity: '1.25' })
