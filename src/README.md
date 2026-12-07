@@ -39,20 +39,19 @@ pnpm run native:electron
 
 ## 検証
 
-リリース前には以下コマンドを順番に通し、全体の品質を担保します。
+GNU Make と pnpm が使える環境で、リポジトリのルートから次のコマンドを実行します。
 
 ```bash
-pnpm lint
-pnpm test
-pnpm build
-pnpm test:e2e
+make quality
 ```
+
+アプリの書式を整えてから、静的検査とテストを Makefile に定義した順序で実行します。途中で失敗した場合はその時点で停止します。合否の基準は [テスト方針](../docs/tests.md#品質ゲートと基準) を参照してください。
 
 ## 開発者向けテスト
 
 ### GitHub Actions
 
-CI の構成・方針は [アーキテクチャの「CI での実行」](../docs/architecture.md#ci-での実行)、操作コマンドは [AGENTS.md](../AGENTS.md#commands) を参照してください。
+CI の構成・方針は [テスト方針の「CI での実行」](../docs/tests.md#ci-での実行) を参照してください。
 
 このフォルダ内にいる状態でテスト関連コマンドを実行します。
 
