@@ -11,10 +11,10 @@ FP Studio は、Electron + Vite で構成されたデスクトップアプリケ
 
 ## セットアップ
 
-リポジトリの `src/` ディレクトリで依存関係をインストールします。CI と同じ Node.js `26.13.0` と、`package.json` の `packageManager` に指定した pnpm を使用します。
+GNU Make、CI と同じ Node.js `26.13.0`、`package.json` の `packageManager` に指定した pnpm を使用します。リポジトリのルートで、ロックファイルに従って依存関係をインストールします。
 
 ```bash
-pnpm install --frozen-lockfile
+make setup
 ```
 
 `better-sqlite3` は Electron 向けのネイティブモジュールのため、`pnpm dev` / `pnpm start` を実行すると自動的に Electron ABI に合わせた再ビルドが走ります。不要なトラブルを避けるには Node のバージョンを固定し、`pnpm install` をやり直した後に `pnpm dev` を再起動してください。
@@ -41,13 +41,15 @@ pnpm run native:electron
 
 ## 検証
 
-GNU Make と pnpm が使える環境で、リポジトリのルートから次のコマンドを実行します。
+書式・lint・型だけを確認するには、リポジトリのルートで `make check` を実行します。整形によるファイルの書き換えは行いません。実装後の品質ゲート全体は以下で実行します。
 
 ```bash
 make quality
 ```
 
 アプリの書式を整えてから、静的検査とテストを Makefile に定義した順序で実行します。途中で失敗した場合はその時点で停止します。合否の基準は [テスト方針](../docs/tests.md#品質ゲートと基準) を参照してください。
+
+通過済みの検査結果が引き続き有効な場合は、失敗した段階を `FROM` に指定して再開できます。たとえば `make quality FROM=test-e2e` は E2E から再開し、成功したら変異テストへ進みます。指定できる段階は [Makefile](../Makefile) の `quality_stages` を参照してください。
 
 ## 開発者向けテスト
 
