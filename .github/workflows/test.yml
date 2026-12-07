@@ -107,6 +107,35 @@ jobs:
         run: pnpm exec electron --version
       - name: Build and run Electron E2E tests
         run: pnpm test:e2e
+      - name: Build Windows installer
+        if: matrix.os == 'windows-2025'
+        run: pnpm package:win --x64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Install and start FP Studio on Windows
+        if: matrix.os == 'windows-2025'
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $installer = Join-Path $PWD "dist/fp-studio-$version-setup.exe"
+          foreach ($file in @($installer, "$installer.blockmap", 'dist/latest.yml')) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing Windows release file: $file" }
+          }
+          $installPath = Join-Path $env:RUNNER_TEMP 'FP Studio installed'
+          $setup = Start-Process -FilePath $installer -ArgumentList "/S /D=$installPath" -WindowStyle Hidden -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Installer exited with code $($setup.ExitCode)." }
+          ./e2e/check-installed-windows.ps1 -ExecutablePath (Join-Path $installPath 'FP Studio.exe')
+      - name: Save verified Windows release files
+        if: matrix.os == 'windows-2025'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: windows-release
+          path: |
+            src/dist/*-setup.exe
+            src/dist/*-setup.exe.blockmap
+            src/dist/latest.yml
+          if-no-files-found: error
+          retention-days: 7
       - name: Upload E2E results
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
