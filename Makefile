@@ -1,19 +1,36 @@
 PNPM ?= pnpm
+FROM ?= format
 
-.PHONY: quality dev build test test-e2e
+quality_stages := format format-check lint typecheck test test-coverage test-pbt test-e2e test-mutation
+# Return the suffix starting at the requested stage.
+stages_from = $(if $(2),$(if $(filter $(firstword $(2)),$(1)),$(2),$(call stages_from,$(1),$(wordlist 2,$(words $(2)),$(2)))))
+remaining_stages := $(if $(filter 1,$(words $(FROM))),$(call stages_from,$(FROM),$(quality_stages)))
+
+.DEFAULT_GOAL := quality
+# Stages share the workspace and must run in order even with -j.
+.NOTPARALLEL:
+.PHONY: quality setup check dev build $(quality_stages)
 quality:
-	cd src && $(PNPM) format
-	cd src && $(PNPM) exec prettier --check . ../.github
-	cd src && $(PNPM) lint --max-warnings 0
-	cd src && $(PNPM) typecheck
-	cd src && $(PNPM) test
-	cd src && $(PNPM) test:coverage
-	cd src && $(PNPM) test:pbt
-	cd src && $(PNPM) test:e2e
-	cd src && $(PNPM) test:mutation
+	$(if $(remaining_stages),,$(error Invalid FROM '$(FROM)'. Choose one of: $(quality_stages)))
+	$(MAKE) --no-print-directory -S $(remaining_stages)
 
-dev build test:
+setup: export CI := true
+setup:
+	cd src && $(PNPM) install --frozen-lockfile
+
+check: format-check lint typecheck
+
+format:
+	cd src && $(PNPM) format
+
+format-check:
+	cd src && $(PNPM) exec prettier --check . ../.github
+
+lint:
+	cd src && $(PNPM) lint --max-warnings 0 --no-cache
+
+dev build typecheck test:
 	cd src && $(PNPM) $@
 
-test-e2e:
-	cd src && $(PNPM) test:e2e
+test-coverage test-pbt test-e2e test-mutation:
+	cd src && $(PNPM) $(subst test-,test:,$@)
