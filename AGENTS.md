@@ -21,26 +21,24 @@ When a design document and the code disagree, **the document is authoritative** 
 
 ## Commands
 
-Run individual pnpm commands from `src/`.
+Run these Make targets from the repository root.
 
 ```bash
-pnpm format
-pnpm lint
-pnpm typecheck
-pnpm test            # Vitest (unit + integration)
-pnpm test:unit       # Vitest --project unit
-pnpm test:integration # Vitest --project integration
-pnpm test:coverage
-pnpm test:pbt        # Vitest, property-based tests only (fast-check)
-pnpm test:mutation   # Stryker, slow
-pnpm test:e2e        # Playwright; does a full build first
-pnpm dev
-pnpm build
+make setup    # Install dependencies from the lockfile
+make dev      # Start the development app
+make build    # Type-check and build the app
+make check    # Check formatting, lint, and types without editing source files
+make test     # Run unit and integration tests
+make test-e2e # Build and run Electron E2E tests
 ```
+
+Run individual pnpm commands from `src/`. See `src/package.json` for available scripts.
 
 ### Local Quality Gate
 
 After every implementation, run `make quality` from the repository root. The `Makefile` defines the order and stops at the first failed command. Keep formatting-only changes separate from functional changes. See `docs/tests.md` (品質ゲートと基準) for pass criteria.
+
+If earlier results are still valid, resume at the failed stage with `make quality FROM=<stage>`, for example `make quality FROM=test-e2e`. Rerun `make quality` from the beginning after editing source files.
 
 Thresholds live only in `vitest.config.ts` and `stryker.config.json` — do not lower them to pass. When coverage or mutation score falls short, find the uncovered branches / surviving mutants in the reports (`coverage/`, `reports/mutation/`) and add boundary-value or branch tests.
 
