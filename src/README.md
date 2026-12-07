@@ -21,11 +21,13 @@ pnpm install --frozen-lockfile
 
 ## 開発
 
+GNU Make と pnpm が使える環境で、リポジトリのルートから実行します。
+
 ```bash
-pnpm dev
+make dev
 ```
 
-上記コマンドで viewer（renderer）と main の両方がホットリロード付きで立ち上がります。変更を反映させるにはビルド済みの Electron を再起動する必要はほとんどありません。
+`make dev` は `src/` で `pnpm dev` を実行し、renderer と main をホットリロード付きで起動します。型検査とアプリのビルドを行うには `make build` を実行します。
 
 ### ネイティブモジュール再構築
 
@@ -53,17 +55,17 @@ make quality
 
 CI の構成・方針は [テスト方針の「CI での実行」](../docs/tests.md#ci-での実行) を参照してください。
 
-このフォルダ内にいる状態でテスト関連コマンドを実行します。
+リポジトリのルートから `make test` で単体・統合テストを、`make test-e2e` で Electron の E2E テストを実行できます。個別にカバレッジや変異テストを実行する場合は `src/` で次のコマンドを使います。
 
 ```bash
-npm run test
 npm run test:coverage
 npm run test:mutation
 ```
 
 ### テスト実行の役割
 
-- `npm run test`: Vitest による単体テスト。ソースコードのロジックを網羅的に確認します。
+- `make test`: `pnpm test` を呼び出し、Vitest で単体・統合テストを実行します。
+- `make test-e2e`: `pnpm test:e2e` を呼び出し、ネイティブ依存の再構築、ビルド、Playwright の順に実行します。
 - `pnpm test:pbt`: Vitest のファイルフィルタ（`.pbt.test.` の部分一致）で `*.pbt.test.ts` のみ実行します。ファイルは `vitest.config.ts` の `unit` または `integration` の `include` 配下に配置する必要があり、新規追加時は `pnpm exec vitest list .pbt.test. --filesOnly` で実行対象に含まれているか確認してください。
 - `npm run test:coverage`: Vitest に `coverage` オプションを追加し、`src/coverage/` に HTML レポートを出力します。ターミナルにもサマリーが表示されます。
 - `npm run test:mutation`: Stryker を使った mutation testing。既存テストが意図したとおりにコードの変化を検出できるかを確かめます。
