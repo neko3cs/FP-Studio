@@ -11,6 +11,7 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+beforePack: build/require-windows-build-host.cjs
 win:
   executableName: FP Studio
   icon: build/FP Studio Icon.ico

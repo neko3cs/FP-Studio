@@ -92,6 +92,8 @@ pnpm build:win
 pnpm build:linux
 ```
 
+Windows インストーラーは Windows 上で `pnpm build:win` を実行して作成します。パッケージング時に対象の Electron と CPU アーキテクチャ向けに `better-sqlite3` を再構築します。
+
 ## データ保存とローカル運用
 
 FP Studio はすべてのデータをローカルの SQLite に保存し、クラウドへ送信しません。

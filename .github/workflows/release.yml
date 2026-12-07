@@ -26,6 +26,8 @@ jobs:
     name: Prepare draft release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     permissions:
       contents: write
     steps:
@@ -94,8 +96,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2025
-            platform: win
           - os: macos-15
             platform: mac
           - os: ubuntu-24.04
@@ -113,3 +113,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Code signing is not configured yet; skip keychain identity lookup on macOS.
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+  publish-windows:
+    name: Publish Windows installer
+    needs: [prepare, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: windows-release
+          path: windows-release
+      - name: Upload verified files to the draft release
+        working-directory: windows-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq .isDraft)" != "true" ]; then
+            echo "::error::Release $TAG must be a draft"
+            exit 1
+          fi
+          installer="fp-studio-${TAG#release-}-setup.exe"
+          gh release upload "$TAG" "$installer" "$installer.blockmap" latest.yml --repo "$REPO" --clobber

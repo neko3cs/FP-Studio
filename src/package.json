@@ -1,6 +1,6 @@
 {
   "name": "fp-studio",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "FP Studio desktop application",
   "main": "./out/main/index.js",
   "author": "example.com",
@@ -19,7 +19,8 @@
     "build": "pnpm run typecheck && electron-vite build",
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "pnpm run build && electron-builder --dir",
-    "build:win": "pnpm run build && electron-builder --win",
+    "build:win": "pnpm run build && pnpm run package:win",
+    "package:win": "electron-builder --win --publish never -c.npmRebuild=true",
     "build:mac": "electron-vite build && electron-builder --mac",
     "build:linux": "electron-vite build && electron-builder --linux",
     "build:all": "pnpm run build:win && pnpm run build:mac && pnpm run build:linux",
