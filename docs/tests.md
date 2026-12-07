@@ -19,7 +19,8 @@
 | 表示分岐と操作可否を持つコンポーネント（Renderer） | 対象 | コンポーネント |
 | DB クエリ層（`main/repositories/` のうち SQLite に触れる部分）、スキーマ移行 | 単体の対象外。E2E のシナリオが通る範囲でのみ検証する | E2E |
 | アプリ全体の結線（Main・Preload・Renderer・実 SQLite） | 対象 | E2E |
-| 自動更新の実配信、配布パッケージのインストール | 自動検証の対象外 | リリース時の人手確認 |
+| Windows インストーラー | EXE からインストールし、起動後のメインウィンドウと SQLite ファイルの生成を確かめる | Windows の E2E ジョブ |
+| 自動更新の実配信、macOS / Linux の配布パッケージのインストール | 自動検証の対象外 | リリース時の人手確認 |
 
 - **DB クエリ層は単体テストしない。** `better-sqlite3` が Electron 用にビルドされており、Vitest を動かす Node と ABI が合わないため（[ADR-003](architecture.md#adr-003-永続化は-sqlitebetter-sqlite3--drizzle-orm)）。純粋な設定パース処理だけは `repositories/settings-parsing.ts` へ切り出し、ネイティブバインディング無しで単体・変異テストできるようにしてある
 - カバレッジと変異テストの対象ファイルは設定ファイル（`vitest.config.ts` の `coverage.include`、`stryker.config.json` の `mutate`）を正とする。新しいモジュールを足したら、対象に含めるかを同じ PR で判断する
@@ -65,7 +66,7 @@
 | :--- | :--- | :--- |
 | 操作性 | 受け入れテストで人が操作して確かめる | 自動計測は無い |
 | オフライン動作・機密性 | 業務データを送る経路が無いことを PR レビューで照合する。E2E はネットワークに依存せず通る | 通信が発生しないことを自動で監視する仕組みは無い |
-| 可搬性 | 単体テストを Windows / macOS / Linux、E2E を Windows / macOS の CI で実行する。配布物はリリースワークフローで OS ごとに作る | 配布パッケージのインストールと初回起動は人手確認 |
+| 可搬性 | 単体テストを Windows / macOS / Linux、E2E を Windows / macOS の CI で実行する。Windows では配布用インストーラーのインストールと初回起動も検証する | Windows の上書きインストールと macOS / Linux のインストール・初回起動は人手確認 |
 | データ保存 | E2E で再起動後もデータが残ることを確かめる | スキーマ移行（版数の変更）を通す自動テストは無い |
 | 見積り精度 | 算出ロジックの単体・PBT と、Excel 数式の完全一致アサーション | Excel 上で再計算した結果との突き合わせは自動化していない |
 
@@ -75,7 +76,7 @@
 | :--- | :--- |
 | ローカル | 実装後にリポジトリのルートで `make quality` を実行する。個別のコマンドは `src/` で実行できる。E2E はフルビルドしてから実行する |
 | CI（[Tests ワークフロー](../.github/workflows/test.yml)） | PR・`main` への push・手動実行（`workflow_dispatch`）・Release ワークフローからの呼び出し（`workflow_call`）で、品質ゲートのすべてを実行する（[CI での実行](#ci-での実行)） |
-| リリース（[Release ワークフロー](../.github/workflows/release.yml)） | Tests ワークフロー全体を通したうえで、OS ごとにパッケージングして draft に上げる。公開前の確認は人が行う（[AGENTS.md](../AGENTS.md#releasing)） |
+| リリース（[Release ワークフロー](../.github/workflows/release.yml)） | Tests ワークフロー全体を通したうえで、Windows はインストール・起動を確認済みの成果物を draft に上げる。macOS / Linux は OS ごとにパッケージングして draft に上げる。公開前の確認は人が行う（[AGENTS.md](../AGENTS.md#releasing)） |
 
 - **単体・コンポーネントテストは jsdom 上で動かす。** 実際の Electron ウィンドウは使わない
 - **E2E は実際の Electron と実 SQLite を使う。** 環境変数 `FP_STUDIO_APP_DATA_PATH` でデータ格納先をテスト専用のディレクトリへ差し替え、利用者のデータに触れない。Playwright は1ワーカーで直列に実行する
@@ -120,7 +121,7 @@
 | format / lint / typecheck / pbt（4ジョブ） | Ubuntu 24.04 | 書式、静的解析、型、PBT |
 | unit（3ジョブ） | Ubuntu 24.04 / Windows 2025 / macOS 15 | 全単体テストとカバレッジ（PBT を含む） |
 | mutation（1ジョブ） | Ubuntu 24.04 | 純粋ロジックの変異テスト。ジョブ内は 2 ワーカー |
-| e2e（2ジョブ） | Windows 2025 / macOS 15 | フルビルドと Electron の通し動作（実 SQLite を含む） |
+| e2e（2ジョブ） | Windows 2025 / macOS 15 | フルビルドと Electron の通し動作（実 SQLite を含む）。Windows はインストーラーのインストール・起動も確認し、EXE・差分ファイル・更新情報を保存する |
 
 - **失敗しても他の検証結果を収集する。** matrix の `fail-fast` は無効。同じブランチの新しい実行が始まった場合は古い実行をキャンセルし、更新前の検証にランナーを使い続けない
 - **環境を揃え、ネイティブ依存を混在させない。** 共通の [セットアップ Action](../.github/actions/setup/action.yml) で Node.js を固定し、`package.json` の `packageManager` に指定した pnpm とロックファイルで復元する。キャッシュは pnpm ストアに限定し、OS と Electron ABI に依存する `node_modules` はジョブ間で共有しない
