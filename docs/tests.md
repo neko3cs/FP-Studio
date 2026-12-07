@@ -73,7 +73,7 @@
 
 | 環境 | 役割 |
 | :--- | :--- |
-| ローカル | 実装中の検証。`src/` で各コマンドを実行する。E2E はフルビルドしてから実行する |
+| ローカル | 実装後にリポジトリのルートで `make quality` を実行する。個別のコマンドは `src/` で実行できる。E2E はフルビルドしてから実行する |
 | CI（[Tests ワークフロー](../.github/workflows/test.yml)） | PR・`main` への push・手動実行（`workflow_dispatch`）・Release ワークフローからの呼び出し（`workflow_call`）で、品質ゲートのすべてを実行する（[CI での実行](#ci-での実行)） |
 | リリース（[Release ワークフロー](../.github/workflows/release.yml)） | Tests ワークフロー全体を通したうえで、OS ごとにパッケージングして draft に上げる。公開前の確認は人が行う（[AGENTS.md](../AGENTS.md#releasing)） |
 
@@ -93,10 +93,12 @@
 
 次のすべてを必須とし、1つでも失敗したら不合格とする。閾値と対象ファイルは設定ファイルを正とし、この文書には転記しない。
 
+ローカルでは [Makefile](../Makefile) が書式・静的解析・型の検査を先に実行し、続けてテストを実行する。実行順は Makefile を正とし、最初に失敗したコマンドで停止する。修正後は `make quality` を再実行する。
+
 | ゲート | 基準 | 正本 |
 | :--- | :--- | :--- |
-| 書式 | Prettier の検査で差分が無い。アプリと `.github/` を対象にする | Prettier 設定、Tests ワークフロー |
-| 静的解析 | ESLint のエラーが無い | ESLint 設定 |
+| 書式 | Prettier の検査で差分が無い。アプリと `.github/` を対象にする | Prettier 設定、Makefile、Tests ワークフロー |
+| 静的解析 | ESLint のエラーが無い。ローカルでは警告も 0 件とする | ESLint 設定、Makefile |
 | 型 | Node 側・Web 側の両方で型検査が通る | `tsconfig.node.json` / `tsconfig.web.json` |
 | 単体・コンポーネント・PBT | すべて成功する。Windows / macOS / Linux のいずれでも成功する | Vitest 設定 |
 | カバレッジ | 対象ファイルの**分岐カバレッジ**が閾値以上。E2E はカバレッジに含めない | `vitest.config.ts` の `coverage.thresholds` |
@@ -134,7 +136,7 @@
 
 **実装 PR を Ready for review にする条件**
 
-- ローカルで [AGENTS.md](../AGENTS.md#local-quality-gate) の手順に従って品質ゲートを通し、CI の Tests ワークフローの全ジョブが成功している
+- ローカルで `make quality` が成功し、CI の Tests ワークフローの全ジョブが成功している
 - 振る舞いを変えた場合、対応する設計文書（[specification.md](specification.md)・[architecture.md](architecture.md)・この文書）が同じ変更に揃っている
 - 自動で確かめられなかった観点（[重点リスクと検証限界](#重点リスクと検証限界) の「限界」に当たるもの、人手確認が必要な非機能目標）を、確認済みか未確認かを区別して PR 本文に記録している
 
