@@ -12,9 +12,18 @@ body {
   margin: 0;
   overflow: hidden;
   font-family:
+    'Segoe UI Variable',
     'Segoe UI',
     Inter,
     -apple-system,
     BlinkMacSystemFont,
+    'Hiragino Sans',
+    'Yu Gothic UI',
     sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  scrollbar-width: thin;
 }
