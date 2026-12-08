@@ -24,6 +24,7 @@ interface UseFpStudioAppResult {
   updateActions: {
     checkForUpdates: () => void
     installUpdate: () => void
+    openReleasePage: () => void
   }
   actions: {
     createProject: () => void
@@ -330,6 +331,10 @@ export function useFpStudioApp(): UseFpStudioAppResult {
     void window.fpStudio.installUpdate()
   }, [])
 
+  const openReleasePage = useCallback(() => {
+    void window.fpStudio.openReleasePage()
+  }, [])
+
   return {
     projects,
     selectedProject,
@@ -345,7 +350,8 @@ export function useFpStudioApp(): UseFpStudioAppResult {
     updateState,
     updateActions: {
       checkForUpdates,
-      installUpdate
+      installUpdate,
+      openReleasePage
     },
     actions: {
       createProject,

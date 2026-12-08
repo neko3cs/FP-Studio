@@ -233,6 +233,7 @@ function App(): React.JSX.Element {
               state={updateState}
               onCheckForUpdates={updateActions.checkForUpdates}
               onInstallUpdate={updateActions.installUpdate}
+              onOpenReleasePage={updateActions.openReleasePage}
             />
           </div>
         </div>

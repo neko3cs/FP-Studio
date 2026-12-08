@@ -33,14 +33,16 @@ export const STUDIO_CHANNELS = {
 export const UPDATE_CHANNELS = {
   getUpdateState: 'studio:get-update-state',
   checkForUpdates: 'studio:check-for-updates',
-  installUpdate: 'studio:install-update'
+  installUpdate: 'studio:install-update',
+  openReleasePage: 'studio:open-release-page'
 } as const
 
 export const UPDATE_EVENTS = {
   stateChanged: 'studio:update-state-changed'
 } as const
 
-export type UpdateStatus = 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'error'
+export type UpdateStatus =
+  'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'manual' | 'error'
 
 export interface UpdateProgress {
   percent: number
@@ -73,5 +75,6 @@ export interface StudioApi {
   getUpdateState: () => Promise<UpdateState>
   checkForUpdates: () => Promise<void>
   installUpdate: () => Promise<void>
+  openReleasePage: () => Promise<void>
   subscribeToUpdateState: (listener: (state: UpdateState) => void) => () => void
 }

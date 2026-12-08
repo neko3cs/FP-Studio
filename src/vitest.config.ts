@@ -24,6 +24,7 @@ export default defineConfig({
           include: [
             'src/shared/**/*.test.ts',
             'src/main/app-paths.test.ts',
+            'src/main/update-manager.test.ts',
             'src/main/repositories/settings-parsing.test.ts',
             'src/renderer/src/hooks/**/*.test.ts',
             'src/renderer/src/RendererErrorBoundary.test.ts'
@@ -53,6 +54,7 @@ export default defineConfig({
         'src/shared/fp.ts',
         'src/shared/ipc.ts',
         'src/main/app-paths.ts',
+        'src/main/update-manager.ts',
         'src/main/export/project-excel.ts',
         'src/main/ipc/handlers.ts',
         'src/main/ipc/register-handlers.ts',
