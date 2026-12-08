@@ -1,13 +1,14 @@
 import { useState } from 'react'
 
 import {
-  Body2,
+  Badge,
+  Body1Strong,
   Button,
-  Card,
+  Caption1,
   Field,
   Input,
   makeStyles,
-  Text,
+  mergeClasses,
   tokens
 } from '@fluentui/react-components'
 
@@ -23,41 +24,45 @@ interface ProjectProductivityPanelProps {
 }
 
 const useStyles = makeStyles({
-  card: {
+  surface: {
+    flexShrink: 0,
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
-    padding: tokens.spacingHorizontalL,
-    overflow: 'hidden'
-  },
-  cardCollapsed: {
-    height: '72px'
-  },
-  cardOpen: {
-    height: '168px'
+    backgroundColor: tokens.colorNeutralBackground1,
+    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    borderRadius: tokens.borderRadiusLarge
   },
   headerButton: {
     width: '100%',
     justifyContent: 'space-between',
     alignItems: 'center',
-    minHeight: '40px',
-    paddingTop: '0',
-    paddingRight: '0',
-    paddingBottom: '0',
-    paddingLeft: '0',
-    backgroundColor: 'transparent'
+    minHeight: '42px',
+    paddingTop: tokens.spacingVerticalXS,
+    paddingRight: tokens.spacingHorizontalL,
+    paddingBottom: tokens.spacingVerticalXS,
+    paddingLeft: tokens.spacingHorizontalL,
+    borderRadius: tokens.borderRadiusLarge,
+    backgroundColor: 'transparent',
+    fontWeight: tokens.fontWeightRegular
   },
-  headerContent: {
+  headerLeft: {
     display: 'flex',
-    flexDirection: 'column',
-    textAlign: 'left',
-    gap: tokens.spacingVerticalXS
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalM,
+    minWidth: 0
   },
-  currentValueLabel: {
+  rateBadge: {
+    fontVariantNumeric: 'tabular-nums'
+  },
+  headerRight: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
     color: tokens.colorNeutralForeground3
   },
   chevron: {
-    transitionDuration: '200ms',
+    display: 'inline-block',
+    transitionDuration: '160ms',
     transitionProperty: 'transform'
   },
   chevronOpen: {
@@ -65,20 +70,17 @@ const useStyles = makeStyles({
   },
   panel: {
     display: 'flex',
-    flexDirection: 'column',
-    minHeight: 0,
-    overflow: 'auto',
-    gap: tokens.spacingVerticalM,
+    alignItems: 'flex-end',
+    gap: tokens.spacingHorizontalM,
+    flexWrap: 'wrap',
     paddingTop: tokens.spacingVerticalM,
-    borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
-    '@media (min-width: 1024px)': {
-      flexDirection: 'row',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between'
-    }
+    paddingRight: tokens.spacingHorizontalL,
+    paddingBottom: tokens.spacingVerticalM,
+    paddingLeft: tokens.spacingHorizontalL,
+    borderTop: `1px solid ${tokens.colorNeutralStroke2}`
   },
   field: {
-    flex: 1
+    flex: '0 1 260px'
   }
 })
 
@@ -92,13 +94,9 @@ export function ProjectProductivityPanel({
 }: ProjectProductivityPanelProps): React.JSX.Element {
   const styles = useStyles()
   const [isOpen, setIsOpen] = useState(false)
-  const projectName = project?.name ?? 'プロジェクト未選択'
 
   return (
-    <Card
-      appearance="filled-alternative"
-      className={`${styles.card} ${isOpen ? styles.cardOpen : styles.cardCollapsed}`}
-    >
+    <section className={styles.surface}>
       <Button
         aria-controls="project-productivity-panel-content"
         aria-expanded={isOpen}
@@ -107,15 +105,16 @@ export function ProjectProductivityPanel({
         data-testid="project-productivity-accordion-button"
         onClick={() => setIsOpen((current) => !current)}
       >
-        <div className={styles.headerContent}>
-          <Body2>プロジェクト生産性</Body2>
-          <div>
-            <Text className={styles.currentValueLabel}>
-              {projectName} / {productivity} 人日 / FP
-            </Text>
-          </div>
+        <div className={styles.headerLeft}>
+          <Body1Strong>プロジェクト生産性</Body1Strong>
+          <Badge appearance="tint" className={styles.rateBadge} color="subtle" shape="rounded">
+            {productivity} 人日 / FP
+          </Badge>
         </div>
-        <span className={`${styles.chevron} ${isOpen ? styles.chevronOpen : ''}`}>▾</span>
+        <div className={styles.headerRight}>
+          <Caption1>{isOpen ? '閉じる' : '編集'}</Caption1>
+          <span className={mergeClasses(styles.chevron, isOpen && styles.chevronOpen)}>▾</span>
+        </div>
       </Button>
 
       {isOpen ? (
@@ -131,7 +130,7 @@ export function ProjectProductivityPanel({
           </Field>
 
           <Button
-            appearance="secondary"
+            appearance="primary"
             data-testid="project-productivity-save-button"
             disabled={isBusy || !project || !canSubmit}
             onClick={onSubmit}
@@ -140,6 +139,6 @@ export function ProjectProductivityPanel({
           </Button>
         </div>
       ) : null}
-    </Card>
+    </section>
   )
 }

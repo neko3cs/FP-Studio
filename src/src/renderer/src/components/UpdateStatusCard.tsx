@@ -1,4 +1,12 @@
-import { Body2, Button, Card, makeStyles, Text, tokens } from '@fluentui/react-components'
+import {
+  Badge,
+  Body1Strong,
+  Body2,
+  Button,
+  makeStyles,
+  Text,
+  tokens
+} from '@fluentui/react-components'
 
 import type { UpdateState } from '@shared/ipc'
 
@@ -12,27 +20,37 @@ const useStyles = makeStyles({
   card: {
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
-    padding: tokens.spacingHorizontalL,
+    gap: tokens.spacingVerticalS,
+    paddingTop: tokens.spacingVerticalM,
+    paddingRight: tokens.spacingHorizontalL,
+    paddingBottom: tokens.spacingVerticalM,
+    paddingLeft: tokens.spacingHorizontalL,
+    backgroundColor: tokens.colorNeutralBackground1,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    borderRadius: tokens.borderRadiusLarge,
+    boxShadow: tokens.shadow16,
     overflow: 'hidden'
   },
   header: {
     display: 'flex',
     justifyContent: 'space-between',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: tokens.spacingHorizontalM,
     flexWrap: 'wrap'
   },
+  message: {
+    color: tokens.colorNeutralForeground2
+  },
   progressTrack: {
     height: '6px',
-    borderRadius: '999px',
-    backgroundColor: tokens.colorNeutralStrokeDisabled,
+    borderRadius: tokens.borderRadiusCircular,
+    backgroundColor: tokens.colorNeutralBackground5,
     overflow: 'hidden'
   },
   progressBar: {
     height: '100%',
-    borderRadius: '999px',
-    backgroundColor: tokens.colorCompoundBrandForeground1
+    borderRadius: tokens.borderRadiusCircular,
+    backgroundColor: tokens.colorBrandBackground
   },
   releaseNotes: {
     whiteSpace: 'pre-wrap',
@@ -40,8 +58,9 @@ const useStyles = makeStyles({
   },
   controls: {
     display: 'flex',
-    gap: tokens.spacingHorizontalM,
-    flexWrap: 'wrap'
+    gap: tokens.spacingHorizontalS,
+    flexWrap: 'wrap',
+    paddingTop: tokens.spacingVerticalXS
   }
 })
 
@@ -57,17 +76,17 @@ function UpdateStatusCard({
   const canInstall = state.status === 'ready'
 
   return (
-    <Card appearance="filled-alternative" className={styles.card}>
+    <section className={styles.card}>
       <div className={styles.header}>
-        <Body2>アプリの更新</Body2>
+        <Body1Strong>アプリの更新</Body1Strong>
         {state.version ? (
-          <Text size={200} weight="semibold">
+          <Badge appearance="tint" color="brand" shape="rounded" size="small">
             {state.version}
-          </Text>
+          </Badge>
         ) : null}
       </div>
 
-      <Body2>{state.message ?? '状態を読み込んでいます…'}</Body2>
+      <Body2 className={styles.message}>{state.message ?? '状態を読み込んでいます…'}</Body2>
 
       {state.progress ? (
         <div className={styles.progressTrack} aria-hidden="true">
@@ -82,14 +101,19 @@ function UpdateStatusCard({
       ) : null}
 
       <div className={styles.controls}>
-        <Button appearance="secondary" disabled={!canCheck} onClick={onCheckForUpdates}>
+        <Button
+          appearance="secondary"
+          disabled={!canCheck}
+          size="small"
+          onClick={onCheckForUpdates}
+        >
           更新を確認
         </Button>
-        <Button appearance="primary" disabled={!canInstall} onClick={onInstallUpdate}>
+        <Button appearance="primary" disabled={!canInstall} size="small" onClick={onInstallUpdate}>
           今すぐインストール
         </Button>
       </div>
-    </Card>
+    </section>
   )
 }
 
