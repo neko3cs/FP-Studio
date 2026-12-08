@@ -75,7 +75,7 @@
 | 環境 | 役割 |
 | :--- | :--- |
 | ローカル | 実装後にリポジトリのルートで `make quality` を実行する。個別のコマンドは `src/` で実行できる。E2E はフルビルドしてから実行する |
-| CI（[Tests ワークフロー](../.github/workflows/test.yml)） | PR・`main` への push・手動実行（`workflow_dispatch`）・Release ワークフローからの呼び出し（`workflow_call`）で、品質ゲートのすべてを実行する（[CI での実行](#ci-での実行)） |
+| CI（[Tests ワークフロー](../.github/workflows/test.yml)） | コード・設定・ワークフローの変更を伴う PR および `main` への push、手動実行（`workflow_dispatch`）、Release ワークフローからの呼び出し（`workflow_call`）で、品質ゲートのすべてを実行する（[CI での実行](#ci-での実行)） |
 | リリース（[Release ワークフロー](../.github/workflows/release.yml)） | Tests ワークフロー全体を通したうえで、Windows はインストール・起動を確認済みの成果物を draft に上げる。macOS / Linux は OS ごとにパッケージングして draft に上げる。公開前の確認は人が行う（[AGENTS.md](../AGENTS.md#releasing)） |
 
 - **単体・コンポーネントテストは jsdom 上で動かす。** 実際の Electron ウィンドウは使わない
@@ -123,6 +123,7 @@
 | mutation（1ジョブ） | Ubuntu 24.04 | 純粋ロジックの変異テスト。ジョブ内は 2 ワーカー |
 | e2e（2ジョブ） | Windows 2025 / macOS 15 | フルビルドと Electron の通し動作（実 SQLite を含む）。Windows はインストーラーのインストール・起動も確認し、EXE・差分ファイル・更新情報を保存する |
 
+- **ドキュメントのみの変更では実行しない。** PR と `main` への push はコード・設定・ワークフロー（`src/**`・`.github/**`・`Makefile`）に変更があるときだけ起動する。手動実行（`workflow_dispatch`）と Release ワークフローからの呼び出し（`workflow_call`）は常に実行する
 - **失敗しても他の検証結果を収集する。** matrix の `fail-fast` は無効。同じブランチの新しい実行が始まった場合は古い実行をキャンセルし、更新前の検証にランナーを使い続けない
 - **環境を揃え、ネイティブ依存を混在させない。** 共通の [セットアップ Action](../.github/actions/setup/action.yml) で Node.js を固定し、`package.json` の `packageManager` に指定した pnpm とロックファイルで復元する。キャッシュは pnpm ストアに限定し、OS と Electron ABI に依存する `node_modules` はジョブ間で共有しない
 - **取得時間を E2E のテスト時間に含めない。** Electron バイナリは最初のテストより前に取得し、ネイティブ依存を Electron 向けに再構築してからビルド・テストする
