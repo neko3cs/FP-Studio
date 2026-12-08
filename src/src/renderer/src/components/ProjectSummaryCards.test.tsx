@@ -33,4 +33,14 @@ describe('プロジェクト集計サマリー', () => {
     expect(screen.getByTestId('summary-estimated-effort').textContent).toBe('14 人日')
     expect(screen.getByTestId('summary-function-count').textContent).toBe('2')
   })
+
+  it('説明が空のときはフォールバック文言を表示する', () => {
+    render(
+      <FluentProvider theme={webLightTheme}>
+        <ProjectSummaryCards project={{ ...project, description: '' }} />
+      </FluentProvider>
+    )
+
+    expect(screen.getByText('説明なし')).toBeTruthy()
+  })
 })

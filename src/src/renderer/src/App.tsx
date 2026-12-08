@@ -17,11 +17,7 @@ import { ProjectSidebar } from './components/ProjectSidebar'
 import { ProjectSummaryCards } from './components/ProjectSummaryCards'
 import { ProjectProductivityPanel } from './components/ProjectProductivityPanel'
 import UpdateStatusCard from './components/UpdateStatusCard'
-import {
-  AppNavigation,
-  NAV_PANEL_COLLAPSED_WIDTH,
-  NAV_PANEL_OPEN_WIDTH
-} from './components/AppNavigation'
+import { AppNavigation } from './components/AppNavigation'
 import { SettingsPanel } from './components/SettingsPanel'
 import { useFpStudioApp } from './hooks/useFpStudioApp'
 
@@ -29,53 +25,59 @@ const useStyles = makeStyles({
   shell: {
     position: 'relative',
     height: '100%',
+    display: 'flex',
     backgroundColor: tokens.colorNeutralBackground2,
-    color: tokens.colorNeutralForeground1
-  },
-  layout: {
-    minHeight: 0,
-    height: '100%',
-    maxWidth: '1600px',
-    margin: '0 auto',
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    gap: tokens.spacingHorizontalL,
-    padding: '20px',
+    color: tokens.colorNeutralForeground1,
     overflow: 'hidden'
   },
   workspace: {
+    flex: 1,
+    minWidth: 0,
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalL,
     overflow: 'hidden'
   },
+  errorBanner: {
+    paddingTop: tokens.spacingVerticalS,
+    paddingRight: tokens.spacingHorizontalL,
+    paddingBottom: tokens.spacingVerticalS,
+    paddingLeft: tokens.spacingHorizontalL,
+    backgroundColor: tokens.colorNeutralBackground2,
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`
+  },
   projectGrid: {
+    flex: 1,
     minHeight: 0,
     display: 'grid',
-    gridTemplateColumns: 'minmax(0, 340px) minmax(0, 1fr)',
-    gap: tokens.spacingHorizontalL,
+    gridTemplateColumns: '300px minmax(0, 1fr)',
     overflow: 'hidden'
   },
   settingsContainer: {
-    minHeight: 0,
     flex: 1,
+    minHeight: 0,
     display: 'flex',
-    overflow: 'hidden'
+    overflow: 'hidden',
+    backgroundColor: tokens.colorNeutralBackground2
   },
   main: {
+    minWidth: 0,
     minHeight: 0,
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalL,
-    overflow: 'hidden'
+    overflow: 'hidden',
+    backgroundColor: tokens.colorNeutralBackground2
   },
   content: {
     minHeight: 0,
     flex: 1,
     display: 'flex',
     flexDirection: 'column',
-    gap: tokens.spacingVerticalL,
+    gap: tokens.spacingVerticalM,
+    paddingTop: tokens.spacingVerticalL,
+    paddingRight: tokens.spacingHorizontalXL,
+    paddingBottom: tokens.spacingVerticalL,
+    paddingLeft: tokens.spacingHorizontalXL,
     overflow: 'hidden'
   },
   loadingShell: {
@@ -83,6 +85,7 @@ const useStyles = makeStyles({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: tokens.colorNeutralBackground2,
     padding: tokens.spacingHorizontalXXL
   },
   loadingCard: {
@@ -96,16 +99,14 @@ const useStyles = makeStyles({
   },
   toastContainer: {
     position: 'fixed',
-    bottom: tokens.spacingVerticalXXL,
-    left: tokens.spacingHorizontalXXL,
-    zIndex: 2
+    bottom: tokens.spacingVerticalL,
+    left: tokens.spacingHorizontalL,
+    zIndex: 10
   },
   toastWrapper: {
-    maxWidth: '320px'
+    width: '320px'
   }
 })
-
-const BASE_LAYOUT_PADDING_LEFT = 20
 
 function App(): React.JSX.Element {
   const styles = useStyles()
@@ -144,8 +145,6 @@ function App(): React.JSX.Element {
     )
   }
 
-  const layoutPaddingLeft = `${BASE_LAYOUT_PADDING_LEFT + (isNavOpen ? NAV_PANEL_OPEN_WIDTH : NAV_PANEL_COLLAPSED_WIDTH)}px`
-
   return (
     <div className={styles.shell} data-testid="fp-studio-app">
       <AppNavigation
@@ -154,78 +153,78 @@ function App(): React.JSX.Element {
         isOpen={isNavOpen}
         onToggle={() => setIsNavOpen((prev) => !prev)}
       />
-      <div className={styles.layout} style={{ paddingLeft: layoutPaddingLeft }}>
-        <div className={styles.workspace}>
-          {errorMessage ? (
+      <div className={styles.workspace}>
+        {errorMessage ? (
+          <div className={styles.errorBanner}>
             <MessageBar data-testid="app-error-message" intent="error">
               <MessageBarBody>{errorMessage}</MessageBarBody>
             </MessageBar>
-          ) : null}
+          </div>
+        ) : null}
 
-          {activeView === 'projects' ? (
-            <div className={styles.projectGrid}>
-              <ProjectSidebar
-                isBusy={isBusy}
-                projectDescription={projectForm.values.description}
-                projectName={projectForm.values.name}
-                projects={projects}
-                selectedProjectId={selectedProjectId}
-                onCreateProject={actions.createProject}
-                onDuplicateProject={actions.duplicateProject}
-                onRenameProject={actions.renameProject}
-                onDeleteProject={actions.deleteProject}
-                onExportProjectToExcel={actions.exportProjectToExcel}
-                onProjectFieldChange={projectForm.updateField}
-                onSelectProject={actions.selectProject}
-              />
-              <main className={styles.main}>
-                {selectedProject ? (
-                  <div className={styles.content}>
-                    <ProjectSummaryCards project={selectedProject} />
-                    <ProjectProductivityPanel
-                      project={selectedProject}
-                      productivity={projectProductivityForm.productivity}
-                      canSubmit={projectProductivityForm.canSubmit}
-                      isBusy={isBusy}
-                      onChange={projectProductivityForm.updateValue}
-                      onSubmit={actions.updateProjectProductivity}
-                    />
-                    <FunctionEntryForm
-                      canSubmit={entryForm.canSubmit}
-                      isBusy={isBusy}
-                      isEditing={entryForm.isEditing}
-                      onCancel={actions.cancelEditingFunctionEntry}
-                      preview={entryForm.preview}
-                      projectName={selectedProject.name}
-                      values={entryForm.values}
-                      onFieldChange={entryForm.updateField}
-                      onSubmit={actions.submitFunctionEntry}
-                    />
-                    <FunctionEntryTable
-                      entries={selectedProject.entries}
-                      isBusy={isBusy}
-                      onEditEntry={actions.startEditingFunctionEntry}
-                      onDeleteEntry={actions.deleteFunctionEntry}
-                    />
-                  </div>
-                ) : (
-                  <EmptyProjectState />
-                )}
-              </main>
-            </div>
-          ) : (
-            <div className={styles.settingsContainer}>
-              <SettingsPanel
-                settings={studioSettings}
-                defaultProductivity={defaultProductivityForm.productivity}
-                canSubmitDefaultProductivity={defaultProductivityForm.canSubmit}
-                isBusy={isBusy}
-                onDefaultProductivityChange={defaultProductivityForm.updateValue}
-                onSubmitDefaultProductivity={actions.updateDefaultProductivity}
-              />
-            </div>
-          )}
-        </div>
+        {activeView === 'projects' ? (
+          <div className={styles.projectGrid}>
+            <ProjectSidebar
+              isBusy={isBusy}
+              projectDescription={projectForm.values.description}
+              projectName={projectForm.values.name}
+              projects={projects}
+              selectedProjectId={selectedProjectId}
+              onCreateProject={actions.createProject}
+              onDuplicateProject={actions.duplicateProject}
+              onRenameProject={actions.renameProject}
+              onDeleteProject={actions.deleteProject}
+              onExportProjectToExcel={actions.exportProjectToExcel}
+              onProjectFieldChange={projectForm.updateField}
+              onSelectProject={actions.selectProject}
+            />
+            <main className={styles.main}>
+              {selectedProject ? (
+                <div className={styles.content}>
+                  <ProjectSummaryCards project={selectedProject} />
+                  <ProjectProductivityPanel
+                    project={selectedProject}
+                    productivity={projectProductivityForm.productivity}
+                    canSubmit={projectProductivityForm.canSubmit}
+                    isBusy={isBusy}
+                    onChange={projectProductivityForm.updateValue}
+                    onSubmit={actions.updateProjectProductivity}
+                  />
+                  <FunctionEntryForm
+                    canSubmit={entryForm.canSubmit}
+                    isBusy={isBusy}
+                    isEditing={entryForm.isEditing}
+                    onCancel={actions.cancelEditingFunctionEntry}
+                    preview={entryForm.preview}
+                    projectName={selectedProject.name}
+                    values={entryForm.values}
+                    onFieldChange={entryForm.updateField}
+                    onSubmit={actions.submitFunctionEntry}
+                  />
+                  <FunctionEntryTable
+                    entries={selectedProject.entries}
+                    isBusy={isBusy}
+                    onEditEntry={actions.startEditingFunctionEntry}
+                    onDeleteEntry={actions.deleteFunctionEntry}
+                  />
+                </div>
+              ) : (
+                <EmptyProjectState />
+              )}
+            </main>
+          </div>
+        ) : (
+          <div className={styles.settingsContainer}>
+            <SettingsPanel
+              settings={studioSettings}
+              defaultProductivity={defaultProductivityForm.productivity}
+              canSubmitDefaultProductivity={defaultProductivityForm.canSubmit}
+              isBusy={isBusy}
+              onDefaultProductivityChange={defaultProductivityForm.updateValue}
+              onSubmitDefaultProductivity={actions.updateDefaultProductivity}
+            />
+          </div>
+        )}
       </div>
       {updateState.status !== 'idle' && (
         <div className={styles.toastContainer}>
