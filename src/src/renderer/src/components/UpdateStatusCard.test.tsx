@@ -9,7 +9,11 @@ import UpdateStatusCard from './UpdateStatusCard'
 
 function renderCard(
   state: UpdateState,
-  handlers: { onCheckForUpdates?: () => void; onInstallUpdate?: () => void } = {}
+  handlers: {
+    onCheckForUpdates?: () => void
+    onInstallUpdate?: () => void
+    onOpenReleasePage?: () => void
+  } = {}
 ): void {
   render(
     <FluentProvider theme={webLightTheme}>
@@ -17,6 +21,7 @@ function renderCard(
         state={state}
         onCheckForUpdates={handlers.onCheckForUpdates ?? (() => undefined)}
         onInstallUpdate={handlers.onInstallUpdate ?? (() => undefined)}
+        onOpenReleasePage={handlers.onOpenReleasePage ?? (() => undefined)}
       />
     </FluentProvider>
   )
@@ -62,6 +67,28 @@ describe('アップデート通知カード', () => {
 
       expect(onInstallUpdate).toHaveBeenCalledTimes(1)
     })
+
+    it('manual のときは「ダウンロードページを開く」を表示し、押すとリリースページを開く', () => {
+      const onOpenReleasePage = vi.fn()
+      renderCard(
+        {
+          status: 'manual',
+          version: '1.2.0',
+          message:
+            'バージョン 1.2.0 が利用可能です。macOS 版はリリースページから手動でダウンロードしてください。'
+        },
+        { onOpenReleasePage }
+      )
+
+      expect(getButton('更新を確認').disabled).toBe(true)
+      expect(screen.queryByRole('button', { name: '今すぐインストール' })).toBeNull()
+
+      const openButton = getButton('ダウンロードページを開く')
+      expect(openButton.disabled).toBe(false)
+      fireEvent.click(openButton)
+
+      expect(onOpenReleasePage).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('状態ごとの表示内容', () => {
@@ -89,6 +116,7 @@ describe('アップデート通知カード', () => {
             }}
             onCheckForUpdates={() => undefined}
             onInstallUpdate={() => undefined}
+            onOpenReleasePage={() => undefined}
           />
         </FluentProvider>
       )
