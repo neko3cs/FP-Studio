@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { STUDIO_CHANNELS } from './ipc'
+import { STUDIO_CHANNELS, UPDATE_CHANNELS, UPDATE_EVENTS } from './ipc'
 
 describe('IPC チャンネル定義', () => {
   it('IPC チャンネル名を固定値として公開する', () => {
@@ -26,5 +26,17 @@ describe('IPC チャンネル定義', () => {
 
     expect(new Set(values).size).toBe(values.length)
     expect(values.every((value) => value.startsWith('studio:'))).toBe(true)
+  })
+
+  it('アップデート用チャンネル名とイベント名を固定値として公開する', () => {
+    expect(UPDATE_CHANNELS).toEqual({
+      getUpdateState: 'studio:get-update-state',
+      checkForUpdates: 'studio:check-for-updates',
+      installUpdate: 'studio:install-update',
+      openReleasePage: 'studio:open-release-page'
+    })
+    expect(UPDATE_EVENTS).toEqual({
+      stateChanged: 'studio:update-state-changed'
+    })
   })
 })

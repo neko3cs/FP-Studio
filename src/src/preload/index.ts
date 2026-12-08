@@ -36,6 +36,7 @@ const studioApi: StudioApi = {
   getUpdateState: () => ipcRenderer.invoke(UPDATE_CHANNELS.getUpdateState),
   checkForUpdates: () => ipcRenderer.invoke(UPDATE_CHANNELS.checkForUpdates),
   installUpdate: () => ipcRenderer.invoke(UPDATE_CHANNELS.installUpdate),
+  openReleasePage: () => ipcRenderer.invoke(UPDATE_CHANNELS.openReleasePage),
   subscribeToUpdateState
 }
 

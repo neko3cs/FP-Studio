@@ -11,4 +11,5 @@ export function registerUpdateIpcHandlers(
   ipcMain.handle(UPDATE_CHANNELS.getUpdateState, () => updateManager.getState())
   ipcMain.handle(UPDATE_CHANNELS.checkForUpdates, () => updateManager.checkForUpdates())
   ipcMain.handle(UPDATE_CHANNELS.installUpdate, () => updateManager.installUpdate())
+  ipcMain.handle(UPDATE_CHANNELS.openReleasePage, () => updateManager.openReleasePage())
 }

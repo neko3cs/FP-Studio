@@ -14,6 +14,7 @@ interface UpdateStatusCardProps {
   state: UpdateState
   onCheckForUpdates: () => void
   onInstallUpdate: () => void
+  onOpenReleasePage: () => void
 }
 
 const useStyles = makeStyles({
@@ -67,13 +68,15 @@ const useStyles = makeStyles({
 function UpdateStatusCard({
   state,
   onCheckForUpdates,
-  onInstallUpdate
+  onInstallUpdate,
+  onOpenReleasePage
 }: UpdateStatusCardProps): React.JSX.Element {
   const styles = useStyles()
   const progressPercent = state.progress?.percent ?? 0
   // 再確認できるのは失敗したときだけ。確認はアプリの起動時に自動で始まる。
   const canCheck = state.status === 'error'
   const canInstall = state.status === 'ready'
+  const isManualUpdate = state.status === 'manual'
 
   return (
     <section className={styles.card}>
@@ -109,9 +112,20 @@ function UpdateStatusCard({
         >
           更新を確認
         </Button>
-        <Button appearance="primary" disabled={!canInstall} size="small" onClick={onInstallUpdate}>
-          今すぐインストール
-        </Button>
+        {isManualUpdate ? (
+          <Button appearance="primary" size="small" onClick={onOpenReleasePage}>
+            ダウンロードページを開く
+          </Button>
+        ) : (
+          <Button
+            appearance="primary"
+            disabled={!canInstall}
+            size="small"
+            onClick={onInstallUpdate}
+          >
+            今すぐインストール
+          </Button>
+        )}
       </div>
     </section>
   )
