@@ -24,20 +24,6 @@ export interface UpdateManagerDependencies {
   getAllWindows?: () => BrowserWindow[]
 }
 
-function normalizeReleaseNotes(releaseNotes: unknown): string | undefined {
-  if (typeof releaseNotes === 'string') {
-    return releaseNotes
-  }
-
-  if (Array.isArray(releaseNotes)) {
-    return releaseNotes
-      .map((note) => (typeof note === 'string' ? note : JSON.stringify(note)))
-      .join('\n')
-  }
-
-  return undefined
-}
-
 export class UpdateManager {
   private state: UpdateState = initialState
   private readonly updater: AutoUpdaterLike
@@ -77,7 +63,6 @@ export class UpdateManager {
         this.setState({
           status: 'manual',
           version: info.version,
-          releaseNotes: normalizeReleaseNotes(info.releaseNotes),
           message: `バージョン ${info.version} が利用可能です。macOS 版はリリースページから手動でダウンロードしてください。`
         })
         return
@@ -86,7 +71,6 @@ export class UpdateManager {
       this.setState({
         status: 'available',
         version: info.version,
-        releaseNotes: normalizeReleaseNotes(info.releaseNotes),
         message: `バージョン ${info.version} をダウンロードしています…`
       })
     })
@@ -117,7 +101,6 @@ export class UpdateManager {
       this.setState({
         status: 'ready',
         version: info.version,
-        releaseNotes: normalizeReleaseNotes(info.releaseNotes),
         message: `バージョン ${info.version} のインストール準備ができました。`
       })
     })

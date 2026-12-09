@@ -92,17 +92,20 @@ describe('アップデート通知カード', () => {
   })
 
   describe('状態ごとの表示内容', () => {
-    it('バージョンとリリースノートがあるときは表示する', () => {
-      renderCard({
-        status: 'available',
+    it('更新先のバージョンと状態を表示し、リリースノート本文は表示しない', () => {
+      const releaseNotes = '<h2>更新内容</h2>'
+      const state = {
+        status: 'ready' as const,
         version: '1.2.0',
-        message: '新しいバージョンがあります。',
-        releaseNotes: '不具合を修正しました。'
-      })
+        message: 'バージョン 1.2.0 のインストール準備ができました。',
+        releaseNotes
+      }
+      renderCard(state)
 
       expect(screen.getByText('1.2.0')).toBeTruthy()
-      expect(screen.getByText('新しいバージョンがあります。')).toBeTruthy()
-      expect(screen.getByText('不具合を修正しました。')).toBeTruthy()
+      expect(screen.getByText(state.message)).toBeTruthy()
+      expect(screen.queryByText(releaseNotes)).toBeNull()
+      expect(screen.queryByText('更新内容')).toBeNull()
     })
 
     it('ダウンロード進捗があるときは進捗バーを表示する', () => {
