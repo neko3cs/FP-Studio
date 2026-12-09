@@ -49,8 +49,14 @@ test('同じデータベースへの初回起動とスキーマ移行が競合�
   const appDataRoot = await createAppDataRoot()
   const create = (name: string): Promise<unknown> =>
     runCli(appDataRoot, 'project', 'create', '--name', name)
+  const createConcurrently = async (names: string[]): Promise<void> => {
+    const results = await Promise.allSettled(names.map(create))
+    expect(
+      results.map((result) => (result.status === 'rejected' ? String(result.reason) : null))
+    ).toEqual(names.map(() => null))
+  }
   try {
-    await Promise.all([create('初回 A'), create('初回 B')])
+    await createConcurrently(['初回 A', '初回 B'])
     const studioDirectory = join(appDataRoot, 'FP Studio')
     const legacy = new DatabaseSync(join(studioDirectory, 'FP Studio.db'))
     try {
@@ -59,7 +65,7 @@ test('同じデータベースへの初回起動とスキーマ移行が競合�
       legacy.close()
     }
 
-    await Promise.all([create('移行 A'), create('移行 B')])
+    await createConcurrently(['移行 A', '移行 B'])
     const { stdout } = await runCli(appDataRoot, 'project', 'list')
     expect(JSON.parse(stdout)).toEqual(
       expect.arrayContaining(
