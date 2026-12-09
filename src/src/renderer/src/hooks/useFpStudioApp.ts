@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { DEFAULT_STUDIO_SETTINGS } from '@shared/fp'
 import type { FunctionEntry, ProjectDetail, ProjectSummary, StudioSettings } from '@shared/fp'
@@ -54,21 +54,33 @@ export function useFpStudioApp(): UseFpStudioAppResult {
   const [studioSettings, setStudioSettings] = useState<StudioSettings>(DEFAULT_STUDIO_SETTINGS)
   const projectForm = useProjectForm()
   const entryForm = useFunctionEntryForm(studioSettings)
+  const { editingEntryId, reset: resetEntry } = entryForm
   const projectProductivityForm = useProjectProductivityForm(1)
-  const { productivity: projectProductivityValue, reset: resetProjectProductivity } =
-    projectProductivityForm
+  const {
+    productivity: projectProductivityValue,
+    reset: resetProjectProductivity,
+    sync: syncProjectProductivity
+  } = projectProductivityForm
   // デフォルト生産性の入力も、プロジェクトの生産性と同じ規則（現在値から変化したときだけ保存できる）に従う
   const defaultProductivityForm = useProjectProductivityForm(
     DEFAULT_STUDIO_SETTINGS.defaultProductivity
   )
-  const { productivity: defaultProductivityValue, reset: resetDefaultProductivity } =
-    defaultProductivityForm
+  const {
+    productivity: defaultProductivityValue,
+    reset: resetDefaultProductivity,
+    sync: syncDefaultProductivity
+  } = defaultProductivityForm
   const [projects, setProjects] = useState<ProjectSummary[]>([])
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
   const [selectedProject, setSelectedProject] = useState<ProjectDetail | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isBusy, setIsBusy] = useState(false)
+  const [dataRevision, setDataRevision] = useState(0)
+  const notifiedRevision = useRef(0)
+  const appliedRevision = useRef(0)
+  const actionVersion = useRef(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [externalRefreshError, setExternalRefreshError] = useState<string | null>(null)
   const [updateState, setUpdateState] = useState<UpdateState>({
     status: 'idle',
     message: 'アップデート状態を確認しています…'
@@ -151,7 +163,82 @@ export function useFpStudioApp(): UseFpStudioAppResult {
     }
   }, [])
 
+  useEffect(() => {
+    return window.fpStudio.subscribeToDataChanges(() => {
+      notifiedRevision.current++
+      setDataRevision(notifiedRevision.current)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (isBusy || isLoading || appliedRevision.current === dataRevision) return
+
+    let canceled = false
+    let retryTimer: number | undefined
+    const startedAt = actionVersion.current
+    const isStale = (): boolean =>
+      canceled || startedAt !== actionVersion.current || dataRevision !== notifiedRevision.current
+
+    async function refreshExternalChanges(canRetry: boolean): Promise<void> {
+      if (isStale()) return
+      try {
+        const [nextProjects, nextSettings] = await Promise.all([
+          window.fpStudio.listProjects(),
+          window.fpStudio.getSettings()
+        ])
+        if (isStale()) return
+        const nextId = nextProjects.some((project) => project.id === selectedProjectId)
+          ? selectedProjectId
+          : (nextProjects[0]?.id ?? null)
+        const detail = nextId ? await window.fpStudio.getProject({ projectId: nextId }) : null
+        if (isStale()) return
+        appliedRevision.current = dataRevision
+        setExternalRefreshError(null)
+        setProjects(nextProjects)
+        setStudioSettings(nextSettings)
+        setSelectedProjectId(nextId)
+        setSelectedProject(detail)
+        syncDefaultProductivity(nextSettings.defaultProductivity)
+
+        if (nextId !== selectedProjectId) {
+          resetEntry()
+          resetProjectProductivity(detail?.productivity ?? nextSettings.defaultProductivity)
+        } else {
+          if (editingEntryId && !detail?.entries.some((entry) => entry.id === editingEntryId)) {
+            resetEntry()
+          }
+          if (detail) syncProjectProductivity(detail.productivity)
+        }
+      } catch (error) {
+        if (isStale()) return
+        if (canRetry) {
+          retryTimer = window.setTimeout(() => void refreshExternalChanges(false), 250)
+          return
+        }
+        appliedRevision.current = dataRevision
+        setExternalRefreshError(getErrorMessage(error))
+      }
+    }
+
+    void refreshExternalChanges(true)
+    return () => {
+      canceled = true
+      window.clearTimeout(retryTimer)
+    }
+  }, [
+    dataRevision,
+    editingEntryId,
+    isBusy,
+    isLoading,
+    resetEntry,
+    resetProjectProductivity,
+    selectedProjectId,
+    syncDefaultProductivity,
+    syncProjectProductivity
+  ])
+
   const runAction = useCallback(async (action: () => Promise<void>) => {
+    actionVersion.current++
     setIsBusy(true)
     setErrorMessage(null)
 
@@ -346,7 +433,7 @@ export function useFpStudioApp(): UseFpStudioAppResult {
     studioSettings,
     isLoading,
     isBusy,
-    errorMessage,
+    errorMessage: errorMessage ?? externalRefreshError,
     updateState,
     updateActions: {
       checkForUpdates,
