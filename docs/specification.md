@@ -23,6 +23,7 @@
 | F-15 | IFPUG 参照値の閲覧 | FR-6 | 難易度ルールと重みを読み取り専用で表示する | [設定の読み取りと復旧](#設定の読み取りと復旧) |
 | F-16 | アップデート確認・適用 | FR-7 | 新バージョンの確認、ダウンロード、再起動によるインストール | [アップデート状態](#アップデート状態)、[自動アップデート](#自動アップデート) |
 | F-17 | デフォルト生産性の設定 | FR-4 | アプリ全体のデフォルト生産性を保存する | [生産性](#生産性)、[設定ビュー](#設定ビュー) |
+| F-18 | CLI での見積り操作 | FR-8 | GUI と同じデータに対する非対話操作と起動中の表示更新 | [CLI](#cli) |
 
 ## 業務ルール
 
@@ -413,6 +414,45 @@ erDiagram
 ## 入出力・外部連携仕様
 
 業務データを送信する外部連携は無い。ファイル出力と、アップデート確認のためのネットワークアクセスのみが外部との接点。
+
+### CLI
+
+CLI は GUI と同じデータを使う。操作にはプロジェクト ID と機能 ID を指定する。取得順、入力検証、難易度・UFP、工数、生産性、削除時の連鎖は GUI と同じ規則に従う。
+
+オプションは `--名前 値` または `--名前=値` で指定する。空白を含む文字列はシェルで引用し、値がハイフンから始まる場合は等号で渡す。コマンドごとの必須項目と任意項目は次のとおり。
+
+| コマンド | 必須オプション | 任意オプション |
+| :--- | :--- | :--- |
+| `project list`、`settings get` | — | — |
+| `project get`、`project duplicate`、`project delete`、`function list` | `--project-id` | — |
+| `project create` | `--name` | `--description`（既定値は空文字） |
+| `project rename` | `--project-id`、`--name` | — |
+| `project set-productivity` | `--project-id`、`--productivity` | — |
+| `project export` | `--project-id`、`--output` | — |
+| `function add` | `--project-id`、`--name`、`--type`、`--det`、`--reference-count` | `--note`（既定値は空文字） |
+| `function edit` | `function add` と同じ項目と `--entry-id` | `--note`（既定値は空文字） |
+| `function delete` | `--project-id`、`--entry-id` | — |
+| `function preview` | `--type`、`--det`、`--reference-count` | — |
+| `settings set-default-productivity` | `--productivity` | — |
+
+`--type` は `EI`、`EO`、`EQ`、`ILF`、`EIF` のいずれか。件数と生産性の範囲・丸めは [入力の検証](#入力の検証) に従う。
+
+| コマンド | 成功時の JSON |
+| :--- | :--- |
+| `project list` | 集計を含むプロジェクト概要の配列 |
+| `project get/create/rename/duplicate/set-productivity` | 集計と `entries` を含むプロジェクト詳細 |
+| `project delete` | `{"ok":true}` |
+| `project export` | 出力先の絶対パスを持つ `output` |
+| `function list` | 指定プロジェクトの機能の配列 |
+| `function add/edit/delete` | 操作後のプロジェクト詳細 |
+| `function preview` | 難易度・FP の算出結果 |
+| `settings get/set-default-productivity` | デフォルト生産性・読み取り専用の難易度ルールと重み |
+
+- 成功は終了コード `0` と標準出力の JSON で返す。ヘルプ（`--help` または `-h`）はテキストを出力し、データを開かない。サブコマンドでは、構文が正しいオプションと併用でき、必須値の有無と業務上の入力値は検査しない。等号の右側にある `--help` はオプションの値として扱う
+- 失敗は標準エラーの JSON `{"error":"メッセージ"}` で返す。コマンド・オプションの誤りは `2`、業務上または入出力の失敗は `1`
+- 削除は確認プロンプトなしで実行する。機能編集は入力項目を一括で置き換える。備考の省略は空文字として扱う
+- Excel は指定された `.xlsx` パスに出力する。同名ファイルがある場合はエラーを返す
+- 起動中の GUI は外部変更を検知したらプロジェクト一覧、選択中の詳細・集計、設定を更新する。選択中のプロジェクトが削除された場合は先頭のプロジェクトに移り、残りが無い場合は選択を解除する。選択が変わるか編集中の機能が削除された場合は機能フォームをリセットする。生産性の未保存入力は同じ対象を表示している間保持する。外部変更の再読込に失敗した場合は現在の表示を保持し、自動で1回再試行する。再試行も失敗した場合はエラーを表示し、次の外部変更通知で再び読み込む
 
 ### Excel 出力
 

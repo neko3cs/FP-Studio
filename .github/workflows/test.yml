@@ -132,7 +132,10 @@ jobs:
           $installPath = Join-Path $env:RUNNER_TEMP 'FP Studio installed'
           $setup = Start-Process -FilePath $installer -ArgumentList "/S /D=$installPath" -WindowStyle Hidden -PassThru -Wait
           if ($setup.ExitCode -ne 0) { throw "Installer exited with code $($setup.ExitCode)." }
-          ./e2e/check-installed-windows.ps1 -ExecutablePath (Join-Path $installPath 'FP Studio.exe')
+          $executable = Join-Path $installPath 'FP Studio.exe'
+          ./e2e/check-installed-windows.ps1 -ExecutablePath $executable
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./e2e/check-installed-windows.ps1 -ExecutablePath $executable
+          if ($LASTEXITCODE -ne 0) { throw "Windows PowerShell 5.1 CLI check failed (exit code $LASTEXITCODE)." }
       - name: Save verified Windows release files
         if: matrix.os == 'windows-2025'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
