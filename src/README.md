@@ -29,6 +29,20 @@ make dev
 
 `make dev` は `src/` で `pnpm dev` を実行し、renderer と main をホットリロード付きで起動します。型検査とアプリのビルドを行うには `make build` を実行します。
 
+### CLI の開発時起動
+
+`make build` を実行した後、`src/` で Electron に CLI のエントリーポイントを渡します。通常の Node.js とはネイティブ ABI が異なるため、プロジェクトの Electron を使います。
+
+```bash
+ELECTRON_RUN_AS_NODE=1 pnpm exec electron ./out/main/cli.js --help
+```
+
+```powershell
+$env:ELECTRON_RUN_AS_NODE = '1'
+try { pnpm exec electron ./out/main/cli.js --help }
+finally { Remove-Item Env:ELECTRON_RUN_AS_NODE }
+```
+
 ### ネイティブモジュール再構築
 
 `NODE_MODULE_VERSION` の不一致エラーが出た場合は、次のコマンドを使って Electron 向けに再コンパイルしてください。

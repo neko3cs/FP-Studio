@@ -50,12 +50,42 @@ FP Studioは、業務システムや業務アプリの規模をファンクシ�
 
 お使いのOS向けの配布ファイルを取得し、展開またはインストールして起動してください。通常利用であれば、ソースコードの取得や手動ビルドは不要です。起動後の操作は、上記の「使い方」に沿って進められます。
 
+## CLI と Agent Skill
+
+CLI からプロジェクトや機能を編集し、集計や Excel 出力を行えます。GUI と同じローカルデータを使い、GUI が開いていれば保存済みの変更が自動で表示されます。
+
+インストールしたアプリに同梱されているランチャーを使用します。以下のパスは実際の配置先に置き換えてください。
+
+| 環境 | ヘルプの表示 |
+| --- | --- |
+| Windows（PowerShell） | `& '<インストール先>/resources/fp-studio.ps1' --help` |
+| macOS | `sh "/Applications/FP Studio.app/Contents/Resources/fp-studio-cli" --help` |
+| Linux（deb） | `sh "/opt/FP Studio/resources/fp-studio-cli" --help` |
+| Linux（AppImage） | `./fp-studio.AppImage --appimage-extract` を実行し、`sh ./squashfs-root/resources/fp-studio-cli --help` |
+
+Windows では `resources` ディレクトリを `PATH` に追加すると、PowerShell から `fp-studio.ps1` で呼び出せます。macOS と Linux では、上の `sh` コマンドをシェル関数などに登録して任意の作業ディレクトリから呼び出せます。
+
+各コマンドの詳細は `project create --help` のように表示できます。たとえば `project list` で ID を取得し、`project get --project-id PROJECT_ID` で機能一覧と集計を確認します。操作結果は JSON で返ります。Excel の出力先に同名ファイルがある場合はエラーになります。
+
+### Agent Skill の導入
+
+AI エージェントで使う Agent Skill は、次のコマンドでインストールできます。
+
+```sh
+npx skills add neko3cs/FP-Studio --skill fp-studio
+```
+
+手動で導入する場合は、[skills/fp-studio](skills/fp-studio) ディレクトリを利用するエージェントの Skills ディレクトリにコピーしてください。Codex ならリポジトリの `.agents/skills/`、Claude Code なら `.claude/skills/` に置きます。エージェントにランチャーの場所を伝えると、ヘルプを参照して操作できます。
+
 ## データ保存先
 
 FP StudioはローカルのSQLiteを使ってデータを保存します。
 
 - macOS: `~/Library/Application Support/FP Studio/`
 - Windows: `~/AppData/Roaming/FP Studio/`
+- Linux: `${XDG_CONFIG_HOME:-$HOME/.config}/FP Studio/`
+
+GUI と CLI の保存先を切り替えるには、両方の起動環境で `FP_STUDIO_APP_DATA_PATH` に同じ絶対パスを設定します。
 
 業務データをクラウドへ送信しないため、社内見積や機微な要件情報もローカル中心で扱えます。
 

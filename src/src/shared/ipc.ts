@@ -30,6 +30,10 @@ export const STUDIO_CHANNELS = {
   renameProject: 'studio:rename-project'
 } as const
 
+export const STUDIO_EVENTS = {
+  dataChanged: 'studio:data-changed'
+} as const
+
 export const UPDATE_CHANNELS = {
   getUpdateState: 'studio:get-update-state',
   checkForUpdates: 'studio:check-for-updates',
@@ -58,6 +62,7 @@ export interface UpdateState {
 }
 
 export interface StudioApi {
+  subscribeToDataChanges: (listener: () => void) => () => void
   listProjects: () => Promise<ProjectSummary[]>
   getProject: (input: GetProjectInput) => Promise<ProjectDetail | null>
   createProject: (input: CreateProjectInput) => Promise<ProjectDetail>

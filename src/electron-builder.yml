@@ -13,6 +13,9 @@ asarUnpack:
   - resources/**
 beforePack: build/require-windows-build-host.cjs
 win:
+  extraResources:
+    - from: build/cli/windows
+      to: .
   executableName: FP Studio
   icon: build/FP Studio Icon.ico
 nsis:
@@ -21,6 +24,9 @@ nsis:
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 mac:
+  extraResources:
+    - from: build/cli/unix
+      to: .
   icon: build/FP Studio Icon.icns
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
@@ -33,6 +39,9 @@ mac:
 dmg:
   artifactName: ${name}-${version}-${arch}.${ext}
 linux:
+  extraResources:
+    - from: build/cli/unix
+      to: .
   target:
     - AppImage
     - snap
