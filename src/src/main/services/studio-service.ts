@@ -92,6 +92,15 @@ function toProjectDetail(
   }
 }
 
+export function previewFunctionEntry(
+  input: Pick<CreateFunctionEntryInput, 'functionType' | 'det' | 'referenceCount'>,
+  settings: StudioSettings
+): ReturnType<typeof analyzeFunctionPoint> {
+  const det = requireInteger(input.det, 'DET', 1)
+  const referenceCount = requireInteger(input.referenceCount, 'FTR/RET', 0)
+  return analyzeFunctionPoint(input.functionType, det, referenceCount, settings)
+}
+
 export function createStudioService(repository: StudioRepository): StudioService {
   return {
     listProjects: () => {
@@ -206,20 +215,15 @@ export function createStudioService(repository: StudioRepository): StudioService
       }
 
       const settings = repository.getSettings()
-      const det = requireInteger(input.det, 'DET', 1)
-      const referenceCount = requireInteger(input.referenceCount, 'FTR/RET', 0)
-      const analysis = analyzeFunctionPoint(input.functionType, det, referenceCount, {
-        difficultyRules: settings.difficultyRules,
-        weightTable: settings.weightTable
-      })
+      const analysis = previewFunctionEntry(input, settings)
       const now = new Date().toISOString()
       const entry: FunctionEntry = {
         id: crypto.randomUUID(),
         projectId: input.projectId,
         name: requireNonEmptyText(input.name, '機能名'),
         functionType: input.functionType,
-        det,
-        referenceCount,
+        det: input.det,
+        referenceCount: input.referenceCount,
         difficulty: analysis.difficulty,
         functionPoints: analysis.functionPoints,
         note: input.note.trim(),
@@ -254,19 +258,14 @@ export function createStudioService(repository: StudioRepository): StudioService
       }
 
       const settings = repository.getSettings()
-      const det = requireInteger(input.det, 'DET', 1)
-      const referenceCount = requireInteger(input.referenceCount, 'FTR/RET', 0)
-      const analysis = analyzeFunctionPoint(input.functionType, det, referenceCount, {
-        difficultyRules: settings.difficultyRules,
-        weightTable: settings.weightTable
-      })
+      const analysis = previewFunctionEntry(input, settings)
       const updatedAt = new Date().toISOString()
       const updatedEntry: FunctionEntry = {
         ...currentEntry,
         name: requireNonEmptyText(input.name, '機能名'),
         functionType: input.functionType,
-        det,
-        referenceCount,
+        det: input.det,
+        referenceCount: input.referenceCount,
         difficulty: analysis.difficulty,
         functionPoints: analysis.functionPoints,
         note: input.note.trim(),

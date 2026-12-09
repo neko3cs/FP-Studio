@@ -50,6 +50,30 @@ describe('生産性入力フォームの状態管理', () => {
     })
   })
 
+  describe('外部変更の反映', () => {
+    it('未編集なら外部の保存値を表示する', () => {
+      const { result } = renderHook(() => useProjectProductivityForm(1))
+
+      act(() => result.current.sync(2.5))
+
+      expect(result.current.productivity).toBe('2.50')
+      expect(result.current.canSubmit).toBe(false)
+    })
+
+    it('未保存の入力を保持し、保存可否は外部の保存値を基準に判定する', () => {
+      const { result } = renderHook(() => useProjectProductivityForm(1))
+      act(() => result.current.updateValue('1.50'))
+
+      act(() => result.current.sync(2.5))
+      expect(result.current.productivity).toBe('1.50')
+      expect(result.current.canSubmit).toBe(true)
+
+      act(() => result.current.sync(1.5))
+      expect(result.current.productivity).toBe('1.50')
+      expect(result.current.canSubmit).toBe(false)
+    })
+  })
+
   describe('リセット', () => {
     it('リセットすると新しい現在値を基準に揃えて保存不可へ戻す', () => {
       const { result } = renderHook(() => useProjectProductivityForm(1))
