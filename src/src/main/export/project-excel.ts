@@ -48,15 +48,16 @@ function getDifficultyFormula(rowNumber: number): string {
     DIFFICULTY_RULES_SHEET_NAME
   )}!$E$${DIFFICULTY_RULES_START_ROW}:$E$${DIFFICULTY_RULES_END_ROW}`
 
-  return `LET(
-fnType, C${rowNumber},
-det, D${rowNumber},
-ref, E${rowNumber},
-rowIndex, MATCH(fnType, ${typeRange}, 0),
-detBucket, IF(det<INDEX(${detBounds}, rowIndex), 0, IF(det<INDEX(${detBoundsHigh}, rowIndex), 1, 2)),
-refBucket, IF(ref<=INDEX(${referenceBounds}, rowIndex), 0, IF(ref<=INDEX(${referenceBoundsHigh}, rowIndex), 1, 2)),
-matrix, {"Low","Low","Average";"Low","Average","High";"Average","High","High"},
-INDEX(matrix, refBucket+1, detBucket+1)
+  // XLSX では LET 関数に _xlfn.、変数の宣言と参照に _xlpm. が必要。
+  return `_xlfn.LET(
+_xlpm.fnType, C${rowNumber},
+_xlpm.det, D${rowNumber},
+_xlpm.ref, E${rowNumber},
+_xlpm.rowIndex, MATCH(_xlpm.fnType, ${typeRange}, 0),
+_xlpm.detBucket, IF(_xlpm.det<INDEX(${detBounds}, _xlpm.rowIndex), 0, IF(_xlpm.det<INDEX(${detBoundsHigh}, _xlpm.rowIndex), 1, 2)),
+_xlpm.refBucket, IF(_xlpm.ref<=INDEX(${referenceBounds}, _xlpm.rowIndex), 0, IF(_xlpm.ref<=INDEX(${referenceBoundsHigh}, _xlpm.rowIndex), 1, 2)),
+_xlpm.matrix, {"Low","Low","Average";"Low","Average","High";"Average","High","High"},
+INDEX(_xlpm.matrix, _xlpm.refBucket+1, _xlpm.detBucket+1)
 )`
 }
 

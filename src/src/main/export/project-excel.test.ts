@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { CellFormulaValue } from 'exceljs'
+import ExcelJS, { type CellFormulaValue } from 'exceljs'
 
 import type { FunctionEntry, FunctionType, ProjectDetail } from '@shared/fp'
 import { DIFFICULTY_RULES, FUNCTION_TYPES, WEIGHT_TABLE, analyzeFunctionPoint } from '@shared/fp'
@@ -158,27 +158,27 @@ describe('Excelエクスポート', () => {
       expect(formula).toContain('ref<=INDEX(')
     })
 
-    it('難易度・重み・工数の数式が厳密なセル参照とレンジで生成される（同期ガード）', () => {
-      const sheet = buildProjectWorkbook(makeProject([makeEntry('1', 'EI', 5, 2)])).getWorksheet(
-        'Function Entries'
-      )!
+    it('難易度・重み・工数の数式を指定の XLSX 保存形式とセル参照で書き出す', async () => {
+      const workbook = buildProjectWorkbook(makeProject([makeEntry('1', 'EI', 5, 2)]))
+      const savedWorkbook = new ExcelJS.Workbook()
+      await savedWorkbook.xlsx.load(await workbook.xlsx.writeBuffer())
+      const sheet = savedWorkbook.getWorksheet('Function Entries')!
 
       // 重み: Weights シート（$A$2:$A$6 / $B$2:$D$6 / $B$1:$D$1）を INDEX/MATCH で参照
       expect(formulaCell(sheet.getCell('G2').value).formula).toBe(
         "INDEX('Weights'!$B$2:$D$6, MATCH(C2, 'Weights'!$A$2:$A$6, 0), MATCH(F2, 'Weights'!$B$1:$D$1, 0))"
       )
 
-      // 難易度: Difficulty Rules シートの各レンジと 3×3 マトリクスを厳密に固定
-      const difficulty = formulaCell(sheet.getCell('F2').value).formula
-      expect(difficulty).toContain("MATCH(fnType, 'Difficulty Rules'!$A$2:$A$6, 0)")
-      expect(difficulty).toContain("det<INDEX('Difficulty Rules'!$B$2:$B$6, rowIndex)")
-      expect(difficulty).toContain("det<INDEX('Difficulty Rules'!$C$2:$C$6, rowIndex)")
-      expect(difficulty).toContain("ref<=INDEX('Difficulty Rules'!$D$2:$D$6, rowIndex)")
-      expect(difficulty).toContain("ref<=INDEX('Difficulty Rules'!$E$2:$E$6, rowIndex)")
-      expect(difficulty).toContain(
-        '{"Low","Low","Average";"Low","Average","High";"Average","High","High"}'
-      )
-      expect(difficulty).toContain('INDEX(matrix, refBucket+1, detBucket+1)')
+      expect(formulaCell(sheet.getCell('F2').value).formula).toBe(`_xlfn.LET(
+_xlpm.fnType, C2,
+_xlpm.det, D2,
+_xlpm.ref, E2,
+_xlpm.rowIndex, MATCH(_xlpm.fnType, 'Difficulty Rules'!$A$2:$A$6, 0),
+_xlpm.detBucket, IF(_xlpm.det<INDEX('Difficulty Rules'!$B$2:$B$6, _xlpm.rowIndex), 0, IF(_xlpm.det<INDEX('Difficulty Rules'!$C$2:$C$6, _xlpm.rowIndex), 1, 2)),
+_xlpm.refBucket, IF(_xlpm.ref<=INDEX('Difficulty Rules'!$D$2:$D$6, _xlpm.rowIndex), 0, IF(_xlpm.ref<=INDEX('Difficulty Rules'!$E$2:$E$6, _xlpm.rowIndex), 1, 2)),
+_xlpm.matrix, {"Low","Low","Average";"Low","Average","High";"Average","High","High"},
+INDEX(_xlpm.matrix, _xlpm.refBucket+1, _xlpm.detBucket+1)
+)`)
 
       // FP・生産性・工数のセル参照
       expect(formulaCell(sheet.getCell('H2').value).formula).toBe('G2')
