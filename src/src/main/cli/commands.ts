@@ -221,7 +221,8 @@ const commands: Record<string, Record<string, Command>> = {
 const outputHelp = [
   '標準出力: 成功時は JSON（--help はテキスト）。プロジェクト削除の成功は {"ok":true}。',
   '標準エラー: 失敗時は {"error":"メッセージ"}。終了コード: 0 成功、1 操作エラー、2 引数エラー。',
-  '確認プロンプトはありません。削除は指定した ID に対して即座に実行されます。'
+  '確認プロンプトはありません。削除は指定した ID に対して即座に実行されます。',
+  'ヘルプ: --help または -h。ハイフンから始まる値は --名前=値 で指定してください。'
 ]
 
 function help(group?: string, action?: string, command?: Command): string {
@@ -289,18 +290,21 @@ export function parseCommand(args: string[]):
     throw new Error(`不明なコマンド: ${group} ${action}。--help を参照してください。`)
 
   const command = commands[group][action]
-  if (options.length === 1 && ['--help', '-h'].includes(options[0]))
-    return help(group, action, command)
   const required = command.required ?? []
-  const { tokens } = parseArgs({
+  const parsed = parseArgs({
     args: options,
-    options: Object.fromEntries(
-      [...required, ...(command.optional ?? [])].map((name) => [name, { type: 'string' }])
-    ),
+    options: {
+      ...Object.fromEntries(
+        [...required, ...(command.optional ?? [])].map((name) => [name, { type: 'string' }])
+      ),
+      help: { type: 'boolean', short: 'h' }
+    },
     tokens: true
   })
+  if (parsed.values.help) return help(group, action, command)
+
   const values: Options = {}
-  for (const token of tokens) {
+  for (const token of parsed.tokens) {
     if (token.kind !== 'option' || token.value === undefined) continue
     if (Object.hasOwn(values, token.name)) throw new Error(`--${token.name} が重複しています。`)
     values[token.name] = token.value

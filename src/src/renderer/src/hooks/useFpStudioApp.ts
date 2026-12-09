@@ -76,9 +76,11 @@ export function useFpStudioApp(): UseFpStudioAppResult {
   const [isLoading, setIsLoading] = useState(true)
   const [isBusy, setIsBusy] = useState(false)
   const [dataRevision, setDataRevision] = useState(0)
+  const notifiedRevision = useRef(0)
   const appliedRevision = useRef(0)
   const actionVersion = useRef(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [externalRefreshError, setExternalRefreshError] = useState<string | null>(null)
   const [updateState, setUpdateState] = useState<UpdateState>({
     status: 'idle',
     message: 'アップデート状態を確認しています…'
@@ -162,17 +164,23 @@ export function useFpStudioApp(): UseFpStudioAppResult {
   }, [])
 
   useEffect(() => {
-    return window.fpStudio.subscribeToDataChanges(() => setDataRevision((previous) => previous + 1))
+    return window.fpStudio.subscribeToDataChanges(() => {
+      notifiedRevision.current++
+      setDataRevision(notifiedRevision.current)
+    })
   }, [])
 
   useEffect(() => {
     if (isBusy || isLoading || appliedRevision.current === dataRevision) return
 
     let canceled = false
+    let retryTimer: number | undefined
     const startedAt = actionVersion.current
-    const isStale = (): boolean => canceled || startedAt !== actionVersion.current
+    const isStale = (): boolean =>
+      canceled || startedAt !== actionVersion.current || dataRevision !== notifiedRevision.current
 
-    async function refreshExternalChanges(): Promise<void> {
+    async function refreshExternalChanges(canRetry: boolean): Promise<void> {
+      if (isStale()) return
       try {
         const [nextProjects, nextSettings] = await Promise.all([
           window.fpStudio.listProjects(),
@@ -185,6 +193,7 @@ export function useFpStudioApp(): UseFpStudioAppResult {
         const detail = nextId ? await window.fpStudio.getProject({ projectId: nextId }) : null
         if (isStale()) return
         appliedRevision.current = dataRevision
+        setExternalRefreshError(null)
         setProjects(nextProjects)
         setStudioSettings(nextSettings)
         setSelectedProjectId(nextId)
@@ -201,13 +210,20 @@ export function useFpStudioApp(): UseFpStudioAppResult {
           if (detail) syncProjectProductivity(detail.productivity)
         }
       } catch (error) {
-        if (!isStale()) setErrorMessage(getErrorMessage(error))
+        if (isStale()) return
+        if (canRetry) {
+          retryTimer = window.setTimeout(() => void refreshExternalChanges(false), 250)
+          return
+        }
+        appliedRevision.current = dataRevision
+        setExternalRefreshError(getErrorMessage(error))
       }
     }
 
-    void refreshExternalChanges()
+    void refreshExternalChanges(true)
     return () => {
       canceled = true
+      window.clearTimeout(retryTimer)
     }
   }, [
     dataRevision,
@@ -417,7 +433,7 @@ export function useFpStudioApp(): UseFpStudioAppResult {
     studioSettings,
     isLoading,
     isBusy,
-    errorMessage,
+    errorMessage: errorMessage ?? externalRefreshError,
     updateState,
     updateActions: {
       checkForUpdates,

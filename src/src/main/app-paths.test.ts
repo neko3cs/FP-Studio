@@ -2,17 +2,44 @@ import { existsSync, mkdtempSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   STUDIO_APP_DIRECTORY_NAME,
   STUDIO_DATABASE_FILE_NAME,
   ensureStudioAppDirectory,
   getDatabaseFilePath,
-  getStudioAppDirectory
+  getStudioAppDirectory,
+  resolveStudioAppDataPath
 } from './app-paths'
 
 describe('データ格納先のパス解決', () => {
+  describe('GUI と CLI の格納先指定', () => {
+    afterEach(() => vi.unstubAllEnvs())
+
+    it.each([undefined, ''])('環境変数が %s のときは既定のパスを返す', (configured) => {
+      const defaultPath = join(tmpdir(), 'default-appdata')
+      vi.stubEnv('FP_STUDIO_APP_DATA_PATH', configured)
+
+      expect(resolveStudioAppDataPath(defaultPath)).toBe(defaultPath)
+    })
+
+    it('環境変数の絶対パスを優先する', () => {
+      const configured = join(tmpdir(), 'custom-appdata')
+      vi.stubEnv('FP_STUDIO_APP_DATA_PATH', configured)
+
+      expect(resolveStudioAppDataPath(join(tmpdir(), 'default-appdata'))).toBe(configured)
+    })
+
+    it('カレントディレクトリに依存する相対パスを拒否する', () => {
+      vi.stubEnv('FP_STUDIO_APP_DATA_PATH', join('relative', 'appdata'))
+
+      expect(() => resolveStudioAppDataPath(tmpdir())).toThrow(
+        'FP_STUDIO_APP_DATA_PATH は絶対パスで指定してください。'
+      )
+    })
+  })
+
   describe('アプリ保存先の組み立てと作成', () => {
     it('アプリ保存先のパスを組み立てる', () => {
       expect(getStudioAppDirectory('/tmp/appdata')).toBe(join('/tmp/appdata', 'FP Studio'))
