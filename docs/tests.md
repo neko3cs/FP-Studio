@@ -24,7 +24,7 @@
 | アプリ全体の結線（Main・Preload・Renderer・実 SQLite） | 対象 | E2E |
 | 単一起動 | 同じ保存先で同時に起動した際の重複プロセスの終了と、起動済みウィンドウの復元・フォーカス | E2E |
 | ヘッドレス CLI と GUI への反映 | 実 SQLite への読み書き、既存 DB の移行と同時実行、CLI の変更の自動表示 | E2E |
-| Windows インストーラー | インストール後のメインウィンドウ、SQLite の生成、同梱 CLI の読み書きを確かめる | Windows の E2E ジョブ |
+| Windows インストーラー | インストール後のメインウィンドウと SQLite の生成を確かめる。Windows PowerShell 5.1 と PowerShell 7 の両方で、引用符やバックスラッシュを含む文字列を同梱 CLI で保存し、元の値を読み戻せることを確かめる | Windows の E2E ジョブ |
 | 自動更新の実配信、macOS / Linux の配布パッケージのインストール | 自動検証の対象外 | リリース時の人手確認 |
 
 - **DB クエリ層は単体テストしない。** `better-sqlite3` が Electron 用にビルドされており、Vitest を動かす Node と ABI が合わないため（[ADR-003](architecture.md#adr-003-永続化は-sqlitebetter-sqlite3--drizzle-orm)）。純粋な設定パース処理だけは `repositories/settings-parsing.ts` へ切り出し、ネイティブバインディング無しで単体・変異テストできるようにしてある

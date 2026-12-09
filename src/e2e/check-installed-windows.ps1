@@ -25,15 +25,17 @@ try {
             throw "FP Studio exited during startup (exit code $($process.ExitCode))."
         }
         if ($process.MainWindowTitle -eq 'FP Studio' -and (Test-Path -LiteralPath $databasePath)) {
-            $project = & $launcher project create --name 'CLI packaging smoke test' | ConvertFrom-Json
+            $name = 'CLI packaging smoke test ' + [char]0x53D7
+            $description = 'Scope "A" uses \"quoted path" and ends with C:\Folder\'
+            $project = & $launcher project create --name $name --description $description | ConvertFrom-Json
             if ($LASTEXITCODE -ne 0 -or !$project.id) {
                 throw 'Installed FP Studio CLI did not create a project.'
             }
             $stored = & $launcher project get --project-id $project.id | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0 -or $stored.name -ne 'CLI packaging smoke test') {
-                throw 'Installed FP Studio CLI did not read the stored project.'
+            if ($LASTEXITCODE -ne 0 -or $stored.name -cne $name -or $stored.description -cne $description) {
+                throw "PowerShell $($PSVersionTable.PSVersion): expected '$name' / '$description' but read '$($stored.name)' / '$($stored.description)'."
             }
-            Write-Host 'Installed FP Studio opened its main window and the bundled CLI persisted a project.'
+            Write-Host "PowerShell $($PSVersionTable.PSVersion): the bundled CLI preserved quotes and backslashes in the stored project."
             return
         }
         Start-Sleep -Milliseconds 250
