@@ -29,5 +29,12 @@ export default defineConfig(
       'react-hooks/set-state-in-effect': 'off'
     }
   },
+  {
+    files: ['build/before-pack.cjs', 'e2e/check-*.cjs'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'off'
+    }
+  },
   eslintConfigPrettier
 )
