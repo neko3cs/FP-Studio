@@ -17,6 +17,7 @@ import { BrowserWindow, dialog } from 'electron'
 
 import { buildDefaultExportFileName, buildProjectWorkbook } from '../export/project-excel'
 
+import type { StudioDatabase } from '../database/studio-database'
 import type { StudioService } from '../services/studio-service'
 
 export interface StudioIpcHandlers {
@@ -35,29 +36,38 @@ export interface StudioIpcHandlers {
   exportProjectToExcel: (input: { projectId: string }) => Promise<void>
 }
 
-export function createStudioIpcHandlers(service: StudioService): StudioIpcHandlers {
+function execute<T>(operation: () => T): T {
+  return operation()
+}
+
+export function createStudioIpcHandlers(
+  service: StudioService,
+  { read, write }: Pick<StudioDatabase, 'read' | 'write'> = { read: execute, write: execute }
+): StudioIpcHandlers {
   return {
-    listProjects: async () => service.listProjects(),
-    getProject: async (input) => service.getProjectDetail(input.projectId),
-    createProject: async (input) => service.createProject(input),
-    duplicateProject: async (input) => service.duplicateProject(input),
-    renameProject: async (input) => service.renameProject(input),
-    deleteProject: async (input) => service.deleteProject(input.projectId),
-    createFunctionEntry: async (input) => service.createFunctionEntry(input),
-    updateFunctionEntry: async (input) => service.updateFunctionEntry(input),
-    deleteFunctionEntry: async (input) => service.deleteFunctionEntry(input),
-    getSettings: async () => service.getSettings(),
-    updateSettings: async (input) => service.updateSettings(input),
-    updateProjectProductivity: async (input) => service.updateProjectProductivity(input),
+    listProjects: async () => read(() => service.listProjects()),
+    getProject: async (input) => read(() => service.getProjectDetail(input.projectId)),
+    createProject: async (input) => write(() => service.createProject(input)),
+    duplicateProject: async (input) => write(() => service.duplicateProject(input)),
+    renameProject: async (input) => write(() => service.renameProject(input)),
+    deleteProject: async (input) => write(() => service.deleteProject(input.projectId)),
+    createFunctionEntry: async (input) => write(() => service.createFunctionEntry(input)),
+    updateFunctionEntry: async (input) => write(() => service.updateFunctionEntry(input)),
+    deleteFunctionEntry: async (input) => write(() => service.deleteFunctionEntry(input)),
+    getSettings: async () => read(() => service.getSettings()),
+    updateSettings: async (input) => write(() => service.updateSettings(input)),
+    updateProjectProductivity: async (input) =>
+      write(() => service.updateProjectProductivity(input)),
     exportProjectToExcel: async (input) => {
-      const project = service.getProjectDetail(input.projectId)
+      const { workbook, defaultFilename } = read(() => {
+        const project = service.getProjectDetail(input.projectId)
+        if (!project) throw new Error('対象のプロジェクトが見つかりません。')
 
-      if (!project) {
-        throw new Error('対象のプロジェクトが見つかりません。')
-      }
-
-      const workbook = buildProjectWorkbook(project, service.getSettings())
-      const defaultFilename = buildDefaultExportFileName(project.name)
+        return {
+          workbook: buildProjectWorkbook(project, service.getSettings()),
+          defaultFilename: buildDefaultExportFileName(project.name)
+        }
+      })
       const parentWindow = BrowserWindow.getFocusedWindow()
       const saveDialogOptions = {
         defaultPath: defaultFilename,

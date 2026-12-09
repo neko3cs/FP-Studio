@@ -10,8 +10,13 @@ export interface DatabaseContext {
 
 export function createDatabaseContext(databaseFilePath: string): DatabaseContext {
   const native = new Database(databaseFilePath)
-  native.pragma('journal_mode = WAL')
-  native.pragma('foreign_keys = ON')
+  try {
+    native.pragma('journal_mode = WAL')
+    native.pragma('foreign_keys = ON')
+  } catch (error) {
+    native.close()
+    throw error
+  }
 
   return {
     native,
