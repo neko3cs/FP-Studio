@@ -13,16 +13,17 @@ describe('設定の読み取りと復旧', () => {
   describe('正常な設定の解釈', () => {
     it('行が空のときは既定設定を返す', () => {
       expect(buildStudioSettings([])).toEqual({
-        defaultProductivity: 1,
+        defaultProductivity: 1.25,
         difficultyRules: DEFAULT_DIFFICULTY_RULES,
         weightTable: DEFAULT_WEIGHT_TABLE
       })
     })
 
-    it('デフォルト生産性を数値文字列から解釈する', () => {
+    it.each([1, 2.5])('保存済みのデフォルト生産性 %s を使う', (productivity) => {
       expect(
-        buildStudioSettings([{ key: 'defaultProductivity', value: '2.5' }]).defaultProductivity
-      ).toBe(2.5)
+        buildStudioSettings([{ key: 'defaultProductivity', value: String(productivity) }])
+          .defaultProductivity
+      ).toBe(productivity)
     })
 
     it('難易度ルールと重み表の JSON を解釈する', () => {
@@ -56,7 +57,7 @@ describe('設定の読み取りと復旧', () => {
     it('数値に変換できないデフォルト生産性は既定値へフォールバックする', () => {
       expect(
         buildStudioSettings([{ key: 'defaultProductivity', value: 'abc' }]).defaultProductivity
-      ).toBe(1)
+      ).toBe(1.25)
     })
 
     it('壊れた JSON の難易度ルールは既定値へフォールバックする', () => {

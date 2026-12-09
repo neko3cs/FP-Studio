@@ -315,7 +315,7 @@ export function buildProjectSummary(
 }
 
 export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
-  defaultProductivity: 1,
+  defaultProductivity: 1.25,
   difficultyRules: DEFAULT_DIFFICULTY_RULES,
   weightTable: DEFAULT_WEIGHT_TABLE
 }

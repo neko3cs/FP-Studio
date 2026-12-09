@@ -1,3 +1,5 @@
+import { DEFAULT_STUDIO_SETTINGS } from '@shared/fp'
+
 import type { DatabaseContext } from './client'
 
 import { ensureDatabaseSchema } from './migration'
@@ -13,7 +15,11 @@ export function bootstrapDatabase(databaseContext: DatabaseContext, appDirectory
          VALUES (@key, @value, @updatedAt)
          ON CONFLICT(key) DO NOTHING`
         )
-        .run({ key: 'defaultProductivity', value: '1', updatedAt: new Date().toISOString() })
+        .run({
+          key: 'defaultProductivity',
+          value: String(DEFAULT_STUDIO_SETTINGS.defaultProductivity),
+          updatedAt: new Date().toISOString()
+        })
     })
     .immediate()
 }
