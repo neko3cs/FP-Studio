@@ -98,6 +98,8 @@ Mutation score は、テストが本当にロジックの壊れを見つけら�
 
 ## 配布ビルド
 
+配布ビルドは `native-cli/rust-toolchain.toml` で指定した Rust ツールチェーンを使い、同梱する CLI ランチャーをビルドします。ランチャーの単体テストは `src/native-cli/` で `cargo test --locked` を実行します。
+
 プラットフォーム別のパッケージングは以下で実行します。
 
 ```bash
