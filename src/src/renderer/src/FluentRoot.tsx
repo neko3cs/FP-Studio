@@ -8,7 +8,10 @@ type ColorScheme = 'light' | 'dark'
 
 const useStyles = makeStyles({
   provider: {
-    height: '100%'
+    // Fluent UI also applies the provider's classes to portals mounted outside #root.
+    '#root > &': {
+      height: '100%'
+    }
   }
 })
 

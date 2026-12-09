@@ -55,6 +55,38 @@ async function openView(page: Page, view: 'projects' | 'settings'): Promise<void
   await menuItem.click()
 }
 
+test.describe('サイドメニュー', () => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`ツールチップが作業領域を覆わない (${colorScheme})`, async () => {
+      const appDataRoot = await createAppDataRoot()
+      const app = await launchStudioApp(appDataRoot)
+
+      try {
+        await app.page.emulateMedia({ colorScheme })
+        const createProjectButton = app.page.getByTestId('open-create-project-dialog-button')
+
+        for (const [item, label] of [
+          ['toggle', 'メニューを展開する'],
+          ['settings', '設定'],
+          ['projects', 'プロジェクト']
+        ]) {
+          await app.page.getByTestId(`side-menu-${item}`).hover()
+          await expect(app.page.getByRole('tooltip').filter({ hasText: label })).toBeVisible()
+
+          const isUncovered = await createProjectButton.evaluate((button) => {
+            const { x, y, width, height } = button.getBoundingClientRect()
+            return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+          })
+          expect(isUncovered, `side-menu-${item} のツールチップが作業領域を覆った`).toBe(true)
+        }
+      } finally {
+        await closeStudioApp(app)
+        await removeAppDataRoot(appDataRoot)
+      }
+    })
+  }
+})
+
 test.describe('FP Studio 業務シナリオ', () => {
   test.describe('プロジェクト作成と FP 計測', () => {
     test('プロジェクト作成から FP 集計まで完了できる', async () => {
