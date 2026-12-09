@@ -8,7 +8,7 @@ description: >-
 
 # FP Studio
 
-Use the FP Studio CLI for local project and function operations. See the repository README's CLI section for the launcher on the current platform. Start with `fp-studio --help`, then run `fp-studio <group> <command> --help` before a new operation. On Windows the launcher is `fp-studio.ps1`. On macOS and Linux invoke the bundled launcher with `sh`.
+Use the FP Studio CLI for local project and function operations. See the repository README's CLI section for the launcher on the current platform. Start with `fp-studio --help`, then run `fp-studio <group> <command> --help` before a new operation. On Windows invoke the bundled console executable `fp-studio.exe`. On macOS and Linux invoke the bundled `fp-studio-cli` executable directly. On Linux use the deb or extracted AppImage distribution.
 
 1. Run `project list` and identify the intended project by ID. Use `project get --project-id PROJECT_ID` to review its existing functions and totals. Create a project when the task calls for one. Reuse IDs returned by the CLI.
 2. Identify the application boundary and count distinct business functions. EI handles data entering the boundary, EO produces derived output, and EQ retrieves data without derivation. ILF is a logical data group maintained by the application, and EIF is a logical data group referenced by it and maintained elsewhere. Count distinct user-recognizable data elements (DET) and referenced logical files (FTR for EI/EO/EQ) or logical record subgroups (RET for ILF/EIF). DET is an integer of at least 1. FTR/RET is an integer of at least 0. Flag counts that the source does not establish and state the assumptions behind estimates.

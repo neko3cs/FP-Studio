@@ -107,6 +107,18 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build
         run: pnpm build
+      - name: Check native CLI before packaging the release
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+        run: |
+          if [ "$PLATFORM" = mac ]; then
+            pnpm exec electron-builder --mac --dir --publish never
+          else
+            pnpm exec playwright install-deps chromium
+            pnpm exec electron-builder --linux deb AppImage --publish never
+          fi
+          node e2e/check-unix-packages.cjs
       - name: Package and upload to the draft release
         run: pnpm exec electron-builder --${{ matrix.platform }} --publish always
         env:

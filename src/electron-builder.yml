@@ -5,17 +5,18 @@ directories:
 files:
   - '!**/.vscode/*'
   - '!src/*'
+  - '!native-cli/**'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
-beforePack: build/require-windows-build-host.cjs
+beforePack: build/before-pack.cjs
 win:
   extraResources:
-    - from: build/cli/windows
-      to: .
+    - from: native-cli/target/package/${arch}/fp-studio.exe
+      to: fp-studio.exe
   executableName: FP Studio
   icon: build/FP Studio Icon.ico
 nsis:
@@ -25,8 +26,8 @@ nsis:
   createDesktopShortcut: always
 mac:
   extraResources:
-    - from: build/cli/unix
-      to: .
+    - from: native-cli/target/package/${arch}/fp-studio-cli
+      to: fp-studio-cli
   icon: build/FP Studio Icon.icns
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
@@ -40,8 +41,8 @@ dmg:
   artifactName: ${name}-${version}-${arch}.${ext}
 linux:
   extraResources:
-    - from: build/cli/unix
-      to: .
+    - from: native-cli/target/package/${arch}/fp-studio-cli
+      to: fp-studio-cli
   target:
     - AppImage
     - snap

@@ -8,3 +8,4 @@ coverage
 reports
 test-results
 .stryker-tmp
+native-cli/target
