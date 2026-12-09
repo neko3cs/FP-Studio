@@ -67,7 +67,15 @@ Windows では `resources` ディレクトリを `PATH` に追加すると、Pow
 
 各コマンドの詳細は `project create --help` のように表示できます。たとえば `project list` で ID を取得し、`project get --project-id PROJECT_ID` で機能一覧と集計を確認します。操作結果は JSON で返ります。Excel の出力先に同名ファイルがある場合はエラーになります。
 
-AI エージェントから使う場合は、[skills/fp-studio](skills/fp-studio) ディレクトリを利用するエージェントの Skills ディレクトリにコピーしてください。Codex ならリポジトリの `.agents/skills/`、Claude Code なら `.claude/skills/` に置きます。エージェントにランチャーの場所を伝えると、ヘルプを参照して操作できます。
+### Agent Skill の導入
+
+AI エージェントで使う Agent Skill は、次のコマンドでインストールできます。
+
+```sh
+npx skills add neko3cs/FP-Studio --skill fp-studio
+```
+
+手動で導入する場合は、[skills/fp-studio](skills/fp-studio) ディレクトリを利用するエージェントの Skills ディレクトリにコピーしてください。Codex ならリポジトリの `.agents/skills/`、Claude Code なら `.claude/skills/` に置きます。エージェントにランチャーの場所を伝えると、ヘルプを参照して操作できます。
 
 ## データ保存先
 
