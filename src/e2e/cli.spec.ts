@@ -29,7 +29,7 @@ test('ヘルプと引数エラーはデータベースを開かずに返る', as
   try {
     const help = await runCli(unusedRoot, '--help')
     expect(help.stdout).toContain('function')
-    const subcommandHelp = await runCli(unusedRoot, 'function', 'add', '--help')
+    const subcommandHelp = await runCli(unusedRoot, 'function', 'add', '--type', 'EI', '--help')
     expect(subcommandHelp.stdout).toContain('EI, EO, EQ, ILF, EIF')
     expect(subcommandHelp.stdout).toContain('--reference-count')
     await expect(runCli(unusedRoot, 'project', 'create')).rejects.toMatchObject({

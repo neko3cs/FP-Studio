@@ -24,6 +24,7 @@ export default defineConfig({
           include: [
             'src/shared/**/*.test.ts',
             'src/main/app-paths.test.ts',
+            'src/main/cli/commands.test.ts',
             'src/main/update-manager.test.ts',
             'src/main/repositories/settings-parsing.test.ts',
             'src/renderer/src/hooks/**/*.test.ts',
@@ -54,6 +55,7 @@ export default defineConfig({
         'src/shared/fp.ts',
         'src/shared/ipc.ts',
         'src/main/app-paths.ts',
+        'src/main/cli/commands.ts',
         'src/main/update-manager.ts',
         'src/main/export/project-excel.ts',
         'src/main/ipc/handlers.ts',
@@ -66,6 +68,7 @@ export default defineConfig({
         'src/renderer/src/components/ProjectSummaryCards.tsx',
         'src/renderer/src/components/SettingsPanel.tsx',
         'src/renderer/src/components/UpdateStatusCard.tsx',
+        'src/renderer/src/hooks/useFpStudioApp.ts',
         'src/renderer/src/hooks/useFunctionEntryForm.ts',
         'src/renderer/src/hooks/useProjectForm.ts',
         'src/renderer/src/hooks/useProjectProductivityForm.ts'
