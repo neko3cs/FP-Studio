@@ -122,7 +122,7 @@ test.describe('FP Studio 業務シナリオ', () => {
         })
 
         await expect(app.page.getByTestId('summary-total-ufp')).toHaveText('14')
-        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('14 人日')
+        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('17.5 人日')
         await expect(app.page.getByTestId('summary-function-count')).toHaveText('2')
         await expect(app.page.getByTestId('function-help-button-functionType')).toBeVisible()
         await app.page.getByTestId('function-help-button-functionType').click()
@@ -155,7 +155,7 @@ test.describe('FP Studio 業務シナリオ', () => {
         })
 
         await expect(app.page.getByTestId('summary-total-ufp')).toHaveText('4')
-        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('4 人日')
+        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('5 人日')
 
         await app.page.getByTestId('project-productivity-accordion-button').click()
         await app.page.getByTestId('project-productivity-input').fill('1.5')
@@ -195,10 +195,10 @@ test.describe('FP Studio 業務シナリオ', () => {
           referenceCount: '1',
           note: ''
         })
-        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('3 人日')
+        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('3.75 人日')
 
         await openView(app.page, 'settings')
-        await expect(app.page.getByTestId('default-productivity-input')).toHaveValue('1.00')
+        await expect(app.page.getByTestId('default-productivity-input')).toHaveValue('1.25')
 
         // 丸めると 0 になる値は保存されず、入力エラーがメッセージバーに出る
         await app.page.getByTestId('default-productivity-input').fill('0.004')
@@ -207,13 +207,13 @@ test.describe('FP Studio 業務シナリオ', () => {
           '生産性は0より大きい数値で入力してください。'
         )
 
-        await app.page.getByTestId('default-productivity-input').fill('2.5')
+        await app.page.getByTestId('default-productivity-input').fill('1.00')
         await app.page.getByTestId('default-productivity-save-button').click()
-        await expect(app.page.getByTestId('default-productivity-input')).toHaveValue('2.50')
+        await expect(app.page.getByTestId('default-productivity-input')).toHaveValue('1.00')
         await expect(app.page.getByTestId('default-productivity-save-button')).toBeDisabled()
 
         await openView(app.page, 'projects')
-        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('3 人日')
+        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('3.75 人日')
 
         await createProject(app.page, '新規プロジェクト', '変更後に作成')
         await addFunctionEntry(app.page, {
@@ -223,14 +223,18 @@ test.describe('FP Studio 業務シナリオ', () => {
           referenceCount: '1',
           note: ''
         })
-        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('7.5 人日')
+        await expect(app.page.getByTestId('summary-estimated-effort')).toHaveText('3 人日')
         await closeStudioApp(app)
 
         const relaunched = await launchStudioApp(appDataRoot)
         try {
+          await expect(relaunched.page.getByTestId('summary-project-name')).toHaveText(
+            '新規プロジェクト'
+          )
+          await expect(relaunched.page.getByTestId('summary-estimated-effort')).toHaveText('3 人日')
           await openView(relaunched.page, 'settings')
           await expect(relaunched.page.getByTestId('default-productivity-input')).toHaveValue(
-            '2.50'
+            '1.00'
           )
         } finally {
           await closeStudioApp(relaunched)
