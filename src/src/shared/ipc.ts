@@ -54,7 +54,6 @@ export interface UpdateState {
   status: UpdateStatus
   message?: string
   version?: string
-  releaseNotes?: string
   progress?: UpdateProgress
 }
 

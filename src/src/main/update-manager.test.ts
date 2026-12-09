@@ -73,13 +73,12 @@ describe('UpdateManager', () => {
 
       updater.emit('update-available', {
         version: '0.4.0',
-        releaseNotes: '不具合を修正しました。'
+        releaseNotes: '<h2>更新内容</h2>'
       })
 
       expect(manager.getState()).toEqual({
         status: 'manual',
         version: '0.4.0',
-        releaseNotes: '不具合を修正しました。',
         message:
           'バージョン 0.4.0 が利用可能です。macOS 版はリリースページから手動でダウンロードしてください。'
       })
@@ -155,7 +154,6 @@ describe('UpdateManager', () => {
       expect(manager.getState()).toEqual({
         status: 'available',
         version: '0.4.0',
-        releaseNotes: 'ノート1\n{"note":"ノート2"}',
         message: 'バージョン 0.4.0 をダウンロードしています…'
       })
 
@@ -166,11 +164,13 @@ describe('UpdateManager', () => {
         progress: { percent: 100, transferred: 100, total: 100 }
       })
 
-      updater.emit('update-downloaded', { version: '0.4.0' })
+      updater.emit('update-downloaded', {
+        version: '0.4.0',
+        releaseNotes: '<h2>更新内容</h2>'
+      })
       expect(manager.getState()).toEqual({
         status: 'ready',
         version: '0.4.0',
-        releaseNotes: undefined,
         message: 'バージョン 0.4.0 のインストール準備ができました。'
       })
 
