@@ -4,6 +4,11 @@ body,
   height: 100%;
 }
 
+/* Fluent UI copies provider classes to portals outside #root. */
+#root > .studio-provider {
+  height: 100%;
+}
+
 * {
   box-sizing: border-box;
 }
