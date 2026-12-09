@@ -49,6 +49,10 @@ function createWindow(): void {
     mainWindow?.show()
   })
 
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
+
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
@@ -62,17 +66,25 @@ function createWindow(): void {
   mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-app.whenReady().then(() => {
+function focusMainWindow(): void {
+  if (!mainWindow) {
+    createWindow()
+    return
+  }
+
+  if (mainWindow.isMinimized()) {
+    mainWindow.restore()
+  }
+  mainWindow.focus()
+}
+
+function initializeApp(appDataPath: string, studioDirectory: string): void {
   electronApp.setAppUserModelId('com.fpstudio.app')
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
     studioUpdateManager.sendStateToWindow(window)
   })
-
-  const appDataPath = app.getPath('appData')
-  const studioDirectory = ensureStudioAppDirectory(appDataPath)
-  app.setPath('userData', studioDirectory)
 
   const databaseContext = createDatabaseContext(getDatabaseFilePath(appDataPath))
   bootstrapDatabase(databaseContext, studioDirectory)
@@ -96,14 +108,28 @@ app.whenReady().then(() => {
       createWindow()
     }
   })
-})
+}
 
-app.on('before-quit', () => {
-  closeDatabase?.()
-})
+const appDataPath = app.getPath('appData')
+const studioDirectory = ensureStudioAppDirectory(appDataPath)
+app.setPath('userData', studioDirectory)
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
-})
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  const initialized = app.whenReady().then(() => initializeApp(appDataPath, studioDirectory))
+
+  app.on('second-instance', () => {
+    void initialized.then(focusMainWindow)
+  })
+
+  app.on('before-quit', () => {
+    closeDatabase?.()
+  })
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit()
+    }
+  })
+}
