@@ -79,6 +79,13 @@ test.describe('サイドメニュー', () => {
           })
           expect(isUncovered, `side-menu-${item} のツールチップが作業領域を覆った`).toBe(true)
         }
+
+        const unusedHeight = await app.page
+          .getByTestId('fp-studio-app')
+          .evaluate(
+            (shell) => document.documentElement.clientHeight - shell.getBoundingClientRect().bottom
+          )
+        expect(Math.abs(unusedHeight)).toBeLessThanOrEqual(1)
       } finally {
         await closeStudioApp(app)
         await removeAppDataRoot(appDataRoot)

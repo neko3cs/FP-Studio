@@ -1,19 +1,10 @@
-import { FluentProvider, makeStyles, webDarkTheme, webLightTheme } from '@fluentui/react-components'
+import { FluentProvider, webDarkTheme, webLightTheme } from '@fluentui/react-components'
 import { useEffect, useMemo, useState } from 'react'
 
 import App from './App'
 import { RendererErrorBoundary } from './RendererErrorBoundary'
 
 type ColorScheme = 'light' | 'dark'
-
-const useStyles = makeStyles({
-  provider: {
-    // Fluent UI also applies the provider's classes to portals mounted outside #root.
-    '#root > &': {
-      height: '100%'
-    }
-  }
-})
 
 function getSystemColorScheme(): ColorScheme {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -24,7 +15,6 @@ function getSystemColorScheme(): ColorScheme {
 }
 
 export default function FluentRoot(): React.JSX.Element {
-  const styles = useStyles()
   const [colorScheme, setColorScheme] = useState<ColorScheme>(getSystemColorScheme)
 
   useEffect(() => {
@@ -47,7 +37,7 @@ export default function FluentRoot(): React.JSX.Element {
   )
 
   return (
-    <FluentProvider className={styles.provider} theme={theme}>
+    <FluentProvider className="studio-provider" theme={theme}>
       <RendererErrorBoundary>
         <App />
       </RendererErrorBoundary>
