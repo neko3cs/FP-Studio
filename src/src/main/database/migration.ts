@@ -80,12 +80,10 @@ function fetchTableRows(native: Database.Database, tableName: string): Record<st
 }
 
 function dropTables(native: Database.Database): void {
-  native.exec('PRAGMA foreign_keys = OFF')
   native.exec('DROP TABLE IF EXISTS function_entries')
   native.exec('DROP TABLE IF EXISTS projects')
   native.exec('DROP TABLE IF EXISTS settings')
   native.exec('DROP TABLE IF EXISTS schema_version')
-  native.exec('PRAGMA foreign_keys = ON')
 }
 
 function createTables(native: Database.Database): void {
@@ -104,12 +102,11 @@ function exportDatabase(native: Database.Database, fromVersion: string | null): 
   }
 }
 
-function writeBackup(appDirectory: string, backup: MigrationBackup): string {
+function writeBackup(appDirectory: string, backup: MigrationBackup): void {
   const backupDirectory = join(appDirectory, 'migration-backups')
   mkdirSync(backupDirectory, { recursive: true })
   const backupPath = join(backupDirectory, `migration-backup-${Date.now()}.json`)
   writeFileSync(backupPath, JSON.stringify(backup, null, 2), 'utf8')
-  return backupPath
 }
 
 function importTables(native: Database.Database, backup: MigrationBackup): void {
@@ -201,14 +198,11 @@ export function ensureDatabaseSchema(native: Database.Database, appDirectory: st
 
   if (needsMigration) {
     const backup = exportDatabase(native, storedVersion)
-    const backupPath = writeBackup(appDirectory, backup)
+    writeBackup(appDirectory, backup)
     dropTables(native)
     createTables(native)
     importTables(native, backup)
-    console.info(
-      `[DB] Schema version updated from ${storedVersion ?? 'unknown'} to ${CURRENT_SCHEMA_VERSION}. Backup: ${backupPath}`
-    )
   }
 
-  setSchemaVersion(native, CURRENT_SCHEMA_VERSION)
+  if (storedVersion !== CURRENT_SCHEMA_VERSION) setSchemaVersion(native, CURRENT_SCHEMA_VERSION)
 }

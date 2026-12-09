@@ -15,6 +15,7 @@ export default defineConfig({
   main: {
     build: {
       rollupOptions: {
+        input: { index: resolve('src/main/index.ts'), cli: resolve('src/main/cli/index.ts') },
         external: Array.from(nativeMainExternals)
       }
     },

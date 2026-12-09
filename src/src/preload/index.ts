@@ -3,6 +3,7 @@ import type { IpcRendererEvent } from 'electron'
 
 import {
   STUDIO_CHANNELS,
+  STUDIO_EVENTS,
   UPDATE_CHANNELS,
   UPDATE_EVENTS,
   type StudioApi,
@@ -19,6 +20,11 @@ const subscribeToUpdateState = (listener: (state: UpdateState) => void): (() => 
 }
 
 const studioApi: StudioApi = {
+  subscribeToDataChanges: (listener) => {
+    const handler = (): void => listener()
+    ipcRenderer.on(STUDIO_EVENTS.dataChanged, handler)
+    return () => ipcRenderer.removeListener(STUDIO_EVENTS.dataChanged, handler)
+  },
   listProjects: () => ipcRenderer.invoke(STUDIO_CHANNELS.listProjects),
   getProject: (input) => ipcRenderer.invoke(STUDIO_CHANNELS.getProject, input),
   createProject: (input) => ipcRenderer.invoke(STUDIO_CHANNELS.createProject, input),

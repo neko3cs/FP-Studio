@@ -9,19 +9,28 @@ interface UseProjectProductivityFormResult {
   canSubmit: boolean
   updateValue: (value: string) => void
   reset: (value: number) => void
+  sync: (value: number) => void
 }
 
 export function useProjectProductivityForm(initialValue: number): UseProjectProductivityFormResult {
-  const [productivity, setProductivity] = useState(formatProductivity(initialValue))
-  const [baseline, setBaseline] = useState(formatProductivity(initialValue))
-  const [{ updateValue, reset }] = useState(() => ({
+  const [{ productivity, baseline }, setForm] = useState(() => {
+    const formatted = formatProductivity(initialValue)
+    return { productivity: formatted, baseline: formatted }
+  })
+  const [{ updateValue, reset, sync }] = useState(() => ({
     updateValue: (value: string): void => {
-      setProductivity(value)
+      setForm((current) => ({ ...current, productivity: value }))
     },
     reset: (value: number): void => {
       const formatted = formatProductivity(value)
-      setProductivity(formatted)
-      setBaseline(formatted)
+      setForm({ productivity: formatted, baseline: formatted })
+    },
+    sync: (value: number): void => {
+      const formatted = formatProductivity(value)
+      setForm((current) => ({
+        productivity: current.productivity === current.baseline ? formatted : current.productivity,
+        baseline: formatted
+      }))
     }
   }))
 
@@ -34,6 +43,7 @@ export function useProjectProductivityForm(initialValue: number): UseProjectProd
     productivity,
     canSubmit,
     updateValue,
-    reset
+    reset,
+    sync
   }
 }

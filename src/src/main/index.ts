@@ -4,28 +4,28 @@ import { join } from 'path'
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { electronApp, is, optimizer } from '@electron-toolkit/utils'
 
+import { STUDIO_EVENTS } from '@shared/ipc'
+
 import {
   STUDIO_APP_DIRECTORY_NAME,
   ensureStudioAppDirectory,
-  getDatabaseFilePath
+  resolveStudioAppDataPath
 } from './app-paths'
-import { bootstrapDatabase } from './database/bootstrap'
-import { createDatabaseContext } from './database/client'
+import { openStudioDatabase } from './database/studio-database'
 import { createStudioIpcHandlers } from './ipc/handlers'
 import { registerStudioIpcHandlers } from './ipc/register-handlers'
 import { registerUpdateIpcHandlers } from './ipc/update-handlers'
-import { createStudioRepository } from './repositories/studio-repository'
-import { createStudioService } from './services/studio-service'
 import { studioUpdateManager } from './update-manager'
 
 let mainWindow: BrowserWindow | null = null
-let closeDatabase: (() => void) | null = null
+let disposeDatabase: (() => void) | null = null
 
 app.setName(STUDIO_APP_DIRECTORY_NAME)
 
-const configuredAppDataPath = process.env.FP_STUDIO_APP_DATA_PATH
+const defaultAppDataPath = app.getPath('appData')
+const configuredAppDataPath = resolveStudioAppDataPath(defaultAppDataPath)
 
-if (configuredAppDataPath) {
+if (configuredAppDataPath !== defaultAppDataPath) {
   mkdirSync(configuredAppDataPath, { recursive: true })
   app.setPath('appData', configuredAppDataPath)
 }
@@ -78,7 +78,7 @@ function focusMainWindow(): void {
   mainWindow.focus()
 }
 
-function initializeApp(appDataPath: string, studioDirectory: string): void {
+function initializeApp(appDataPath: string): void {
   electronApp.setAppUserModelId('com.fpstudio.app')
 
   app.on('browser-window-created', (_, window) => {
@@ -86,14 +86,20 @@ function initializeApp(appDataPath: string, studioDirectory: string): void {
     studioUpdateManager.sendStateToWindow(window)
   })
 
-  const databaseContext = createDatabaseContext(getDatabaseFilePath(appDataPath))
-  bootstrapDatabase(databaseContext, studioDirectory)
+  const database = openStudioDatabase(appDataPath)
+  let dataVersion = database.dataVersion()
+  const monitor = setInterval(() => {
+    const nextVersion = database.dataVersion()
+    if (nextVersion === dataVersion) return
+    dataVersion = nextVersion
+    mainWindow?.webContents.send(STUDIO_EVENTS.dataChanged)
+  }, 250)
+  disposeDatabase = () => {
+    clearInterval(monitor)
+    database.close()
+  }
 
-  const repository = createStudioRepository(databaseContext)
-  closeDatabase = repository.close
-
-  const service = createStudioService(repository)
-  registerStudioIpcHandlers(ipcMain, createStudioIpcHandlers(service))
+  registerStudioIpcHandlers(ipcMain, createStudioIpcHandlers(database.service, database))
   registerUpdateIpcHandlers(ipcMain, studioUpdateManager)
 
   createWindow()
@@ -117,14 +123,15 @@ app.setPath('userData', studioDirectory)
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  const initialized = app.whenReady().then(() => initializeApp(appDataPath, studioDirectory))
+  const initialized = app.whenReady().then(() => initializeApp(appDataPath))
 
   app.on('second-instance', () => {
     void initialized.then(focusMainWindow)
   })
 
   app.on('before-quit', () => {
-    closeDatabase?.()
+    disposeDatabase?.()
+    disposeDatabase = null
   })
 
   app.on('window-all-closed', () => {
