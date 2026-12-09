@@ -1,12 +1,4 @@
-import {
-  Badge,
-  Body1Strong,
-  Body2,
-  Button,
-  makeStyles,
-  Text,
-  tokens
-} from '@fluentui/react-components'
+import { Badge, Body1Strong, Body2, Button, makeStyles, tokens } from '@fluentui/react-components'
 
 import type { UpdateState } from '@shared/ipc'
 
@@ -53,10 +45,6 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusCircular,
     backgroundColor: tokens.colorBrandBackground
   },
-  releaseNotes: {
-    whiteSpace: 'pre-wrap',
-    color: tokens.colorNeutralForeground3
-  },
   controls: {
     display: 'flex',
     gap: tokens.spacingHorizontalS,
@@ -95,12 +83,6 @@ function UpdateStatusCard({
         <div className={styles.progressTrack} aria-hidden="true">
           <div className={styles.progressBar} style={{ width: `${progressPercent}%` }} />
         </div>
-      ) : null}
-
-      {state.releaseNotes ? (
-        <Text className={styles.releaseNotes} size={200}>
-          {state.releaseNotes}
-        </Text>
       ) : null}
 
       <div className={styles.controls}>
