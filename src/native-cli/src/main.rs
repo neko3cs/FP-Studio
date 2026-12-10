@@ -67,7 +67,7 @@ fn launch() -> Result<i32, &'static str> {
     let mut command = command(&runtime, std::env::args_os().skip(1));
     #[cfg(unix)]
     {
-        command.exec();
+        let _ = command.exec();
         Err("FP Studio CLI を起動できませんでした。")
     }
     #[cfg(windows)]
