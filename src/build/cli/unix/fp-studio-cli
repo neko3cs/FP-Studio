@@ -1,7 +1,0 @@
-#!/bin/sh
-resources=$(CDPATH= cd -- "$(dirname "$0")" && pwd) || exit 1
-case "$(uname -s)" in
-    Darwin) executable="$resources/../MacOS/FP Studio" ;;
-    *) executable="$resources/../fp-studio" ;;
-esac
-ELECTRON_RUN_AS_NODE=1 exec "$executable" "$resources/app.asar/out/main/cli.js" "$@"

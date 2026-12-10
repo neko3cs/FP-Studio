@@ -45,7 +45,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Check formatting
         if: matrix.check == 'format'
-        run: pnpm exec prettier --check . ../.github
+        run: |
+          pnpm exec prettier --check . ../.github
+          cd native-cli && cargo fmt --check
       - name: Lint
         if: matrix.check == 'lint'
         run: pnpm lint
@@ -71,6 +73,9 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Unit tests with coverage
         run: pnpm test:coverage
+      - name: Native launcher unit tests
+        working-directory: src/native-cli
+        run: cargo test --locked
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -136,6 +141,16 @@ jobs:
           ./e2e/check-installed-windows.ps1 -ExecutablePath $executable
           powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./e2e/check-installed-windows.ps1 -ExecutablePath $executable
           if ($LASTEXITCODE -ne 0) { throw "Windows PowerShell 5.1 CLI check failed (exit code $LASTEXITCODE)." }
+          node ./e2e/check-packaged-cli.cjs (Join-Path $installPath 'resources/fp-studio.exe')
+          if ($LASTEXITCODE -ne 0) { throw "Installed CLI smoke test failed." }
+          node ./e2e/check-windows-gui.cjs $executable
+      - name: Check the native macOS CLI in the app bundle
+        if: matrix.os == 'macos-15'
+        run: |
+          pnpm exec electron-builder --mac --dir --publish never
+          node e2e/check-unix-packages.cjs
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
       - name: Save verified Windows release files
         if: matrix.os == 'windows-2025'
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -155,3 +170,19 @@ jobs:
           path: src/test-results/
           include-hidden-files: true
           retention-days: 7
+
+  linux-cli-package:
+    name: Packaged CLI without a display (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build and check deb and AppImage CLI
+        run: |
+          pnpm exec playwright install-deps chromium
+          pnpm build
+          pnpm exec electron-builder --linux deb AppImage --publish never
+          node e2e/check-unix-packages.cjs
