@@ -58,12 +58,14 @@ CLI からプロジェクトや機能を編集し、集計や Excel 出力を行
 
 | 環境 | ヘルプの表示 |
 | --- | --- |
-| Windows（PowerShell） | `& '<インストール先>/resources/fp-studio.ps1' --help` |
-| macOS | `sh "/Applications/FP Studio.app/Contents/Resources/fp-studio-cli" --help` |
-| Linux（deb） | `sh "/opt/FP Studio/resources/fp-studio-cli" --help` |
-| Linux（AppImage） | `./fp-studio.AppImage --appimage-extract` を実行し、`sh ./squashfs-root/resources/fp-studio-cli --help` |
+| Windows（PowerShell） | `& '<インストール先>/resources/fp-studio.exe' --help` |
+| macOS | `"/Applications/FP Studio.app/Contents/Resources/fp-studio-cli" --help` |
+| Linux（deb） | `"/opt/FP Studio/resources/fp-studio-cli" --help` |
+| Linux（AppImage） | `./fp-studio.AppImage --appimage-extract` を実行し、`./squashfs-root/resources/fp-studio-cli --help` |
 
-Windows では `resources` ディレクトリを `PATH` に追加すると、PowerShell から `fp-studio.ps1` で呼び出せます。macOS と Linux では、上の `sh` コマンドをシェル関数などに登録して任意の作業ディレクトリから呼び出せます。
+Windows では `resources` ディレクトリを `PATH` に追加すると、`fp-studio.exe` を任意の作業ディレクトリから呼び出せます。macOS と Linux では、上記の実行ファイルを絶対パスで呼び出せます。Linux の deb と展開した AppImage の CLI は画面サーバーなしで実行できます。
+
+Windows PowerShell 5.1 から引用符付きの値を直接渡す場合は、PowerShell による再解釈を避けるため、たとえば `fp-studio.exe --% project create --name "Project \"A\""` と指定します。
 
 各コマンドの詳細は `project create --help` のように表示できます。たとえば `project list` で ID を取得し、`project get --project-id PROJECT_ID` で機能一覧と集計を確認します。操作結果は JSON で返ります。Excel の出力先に同名ファイルがある場合はエラーになります。
 
