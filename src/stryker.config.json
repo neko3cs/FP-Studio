@@ -14,20 +14,23 @@
     "break": 60
   },
   "mutate": [
-    "src/shared/fp.ts",
-    "src/shared/ipc.ts",
-    "src/main/app-paths.ts",
-    "src/main/ipc/handlers.ts",
-    "src/main/ipc/register-handlers.ts",
-    "src/main/repositories/settings-parsing.ts",
-    "src/main/services/studio-service.ts",
-    "src/renderer/src/RendererErrorBoundary.tsx",
-    "src/renderer/src/rendererErrorUtils.ts",
-    "src/renderer/src/hooks/useFunctionEntryForm.ts",
-    "src/renderer/src/hooks/useProjectForm.ts",
-    "src/renderer/src/hooks/useProjectProductivityForm.ts"
+    "src/domain/fp.ts",
+    "src/commands/*.ts",
+    "!src/commands/*.test.ts",
+    "src/RendererErrorBoundary.tsx",
+    "src/rendererErrorUtils.ts",
+    "src/hooks/useFunctionEntryForm.ts",
+    "src/hooks/useProjectForm.ts",
+    "src/hooks/useProjectProductivityForm.ts"
   ],
-  "ignorePatterns": ["coverage", "dist", "out", "reports", "playwright-report"],
+  "ignorePatterns": [
+    "coverage",
+    "dist",
+    "reports",
+    "playwright-report",
+    "test-results",
+    "src-tauri"
+  ],
   "vitest": {
     "configFile": "vitest.config.ts",
     "related": true
