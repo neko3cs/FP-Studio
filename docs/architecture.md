@@ -185,7 +185,7 @@ flowchart TB
 
 #### ステータス（Status）
 
-Accepted
+Deprecated
 
 #### 意思決定内容（Decision）
 
@@ -232,7 +232,7 @@ Accepted
 
 #### ステータス（Status）
 
-Accepted
+Deprecated
 
 #### 意思決定内容（Decision）
 
@@ -304,7 +304,7 @@ Accepted
 
 #### ステータス（Status）
 
-Accepted
+Deprecated
 
 #### 意思決定内容（Decision）
 
@@ -450,7 +450,7 @@ CLI 用のランチャーを同梱し、配布ビルドで Electron の RunAsNod
 
 #### ステータス（Status）
 
-Accepted
+Deprecated
 
 #### 意思決定内容（Decision）
 
