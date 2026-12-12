@@ -11,3 +11,5 @@ examine_globs = [
 # コアのテストだけで検出する。
 additional_cargo_args = ["--locked"]
 test_package = ["fp-studio-core"]
+# タイミング依存のリトライ待機とスレッド join のみの Drop は除外する。
+exclude_re = ["enable_wal", "DataVersionWatcher>::drop"]

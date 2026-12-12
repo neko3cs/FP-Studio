@@ -436,5 +436,64 @@ mod tests {
             );
             assert!(!table_exists(&connection, "schema_version").unwrap());
         }
+
+        #[test]
+        fn 数値型の生産性をそのまま引き継ぐ() {
+            assert_eq!(productivity_of(Some(&Value::Integer(2))), Value::Real(2.0));
+            assert_eq!(productivity_of(Some(&Value::Real(1.25))), Value::Real(1.25));
+        }
+
+        #[test]
+        fn 版数未記録でもプロジェクトだけあれば移行する() {
+            let root = tempfile::tempdir().unwrap();
+            let connection = raw_connection(root.path());
+            connection
+                .execute_batch(
+                    "CREATE TABLE projects (
+                        id TEXT PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        description TEXT NOT NULL DEFAULT '',
+                        created_at TEXT NOT NULL,
+                        updated_at TEXT NOT NULL,
+                        productivity REAL NOT NULL DEFAULT 1
+                    );
+                    INSERT INTO projects (id, name, description, created_at, updated_at, productivity)
+                    VALUES ('p1', '案件', '', 't1', 't2', 1.5);",
+                )
+                .unwrap();
+            drop(connection);
+
+            let connection = database::open(root.path()).unwrap();
+            assert_eq!(backups(root.path()).len(), 1);
+            assert_eq!(
+                text(&connection, "SELECT version FROM schema_version"),
+                "1.1.0"
+            );
+        }
+
+        #[test]
+        fn 版数未記録でも設定だけあれば移行する() {
+            let root = tempfile::tempdir().unwrap();
+            let connection = raw_connection(root.path());
+            connection
+                .execute_batch(
+                    "CREATE TABLE settings (
+                        key TEXT PRIMARY KEY,
+                        value TEXT NOT NULL,
+                        updated_at TEXT NOT NULL
+                    );
+                    INSERT INTO settings (key, value, updated_at)
+                    VALUES ('defaultProductivity', '2', 't1');",
+                )
+                .unwrap();
+            drop(connection);
+
+            let connection = database::open(root.path()).unwrap();
+            assert_eq!(backups(root.path()).len(), 1);
+            assert_eq!(
+                text(&connection, "SELECT version FROM schema_version"),
+                "1.1.0"
+            );
+        }
     }
 }

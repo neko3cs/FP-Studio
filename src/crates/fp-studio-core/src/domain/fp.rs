@@ -1039,4 +1039,11 @@ mod tests {
             prop_assert!((twice - once * 2.0).abs() <= 1.0);
         }
     }
+
+    #[test]
+    fn parse_numberが負の無限大を返す() {
+        assert_eq!(parse_number("-Infinity"), f64::NEG_INFINITY);
+        assert_eq!(parse_number("Infinity"), f64::INFINITY);
+        assert_eq!(parse_number("+Infinity"), f64::INFINITY);
+    }
 }

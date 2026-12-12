@@ -24,7 +24,8 @@ When a design document and the code disagree, **the document is authoritative** 
 Run these Make targets from the repository root.
 
 ```bash
-make setup    # Install dependencies from the lockfile
+make setup    # Install Node dependencies from the lockfile
+make install  # Install pinned Rust quality tools (cargo-mutants, cargo-audit) if missing
 make dev      # Start the development app
 make build    # Type-check and build the installers (bundles the CLI)
 make check    # Check formatting, lint, types, and Rust docs without editing source files
@@ -34,7 +35,7 @@ make test-e2e # Run Playwright against Vite with a mocked Tauri IPC
 
 Run individual pnpm and cargo commands from `src/` (the Cargo workspace root). See `src/package.json` for available scripts.
 
-`make test-mutation` needs `cargo-mutants` and `make security` needs `cargo-audit`; install them with `cargo install --locked` (the pinned versions are in `.github/workflows/test.yml`).
+`make test-mutation` needs `cargo-mutants` and `make security` needs `cargo-audit`; run `make install` to install the pinned versions via `cargo install --locked` (matching `.github/workflows/test.yml`).
 
 ### Local Quality Gate
 

@@ -555,6 +555,27 @@ mod tests {
         }
 
         #[test]
+        fn ダウンロード進捗を小数第1位に丸めて通知する() {
+            let h = harness(Platform::Windows);
+            h.manager.handle_event(UpdateEvent::Progress {
+                percent: 12.34,
+                transferred: 123,
+                total: 1000,
+            });
+            let state = h.manager.state();
+            assert_eq!(state.status, UpdateStatus::Downloading);
+            assert_eq!(state.message.as_deref(), Some("12.3% ダウンロード完了"));
+            assert_eq!(
+                state.progress,
+                Some(UpdateProgress {
+                    percent: 12.3,
+                    transferred: 123,
+                    total: 1000,
+                })
+            );
+        }
+
+        #[test]
         fn 破棄済みウィンドウには通知しない() {
             let destroyed = FakeWindow {
                 destroyed: true,

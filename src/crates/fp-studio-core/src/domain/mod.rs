@@ -38,3 +38,14 @@ pub type Result<T> = std::result::Result<T, StudioError>;
 pub fn now_iso() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn エラーの表示文字列がメッセージと一致する() {
+        let error = StudioError::new("入力エラー");
+        assert_eq!(error.to_string(), "入力エラー");
+    }
+}

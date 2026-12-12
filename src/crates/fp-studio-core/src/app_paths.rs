@@ -158,5 +158,13 @@ mod tests {
                 root.path().join("FP Studio").join("FP Studio.db")
             );
         }
+
+        #[test]
+        fn 環境変数と既定のデータ格納先を絶対パスで解決する() {
+            assert!(non_empty_variable("PATH").is_some_and(|path| !path.as_os_str().is_empty()));
+            assert!(non_empty_variable("FP_STUDIO_NON_EXISTENT_TEST_VAR_99999").is_none());
+            assert!(default_app_data_path().unwrap().is_absolute());
+            assert!(studio_app_data_path().unwrap().is_absolute());
+        }
     }
 }

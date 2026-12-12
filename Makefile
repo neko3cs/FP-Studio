@@ -1,6 +1,8 @@
 PNPM ?= pnpm
 CARGO ?= cargo
 FROM ?= format
+CARGO_MUTANTS_VERSION := 27.1.0
+CARGO_AUDIT_VERSION := 0.23.0
 
 quality_stages := format format-check cargo-fmt-check lint cargo-check cargo-clippy cargo-doc \
 	typecheck cargo-test test test-coverage test-pbt test-e2e test-mutation security
@@ -11,7 +13,7 @@ remaining_stages := $(if $(filter 1,$(words $(FROM))),$(call stages_from,$(FROM)
 .DEFAULT_GOAL := quality
 # Stages share the workspace and must run in order even with -j.
 .NOTPARALLEL:
-.PHONY: quality setup check dev build build-web $(quality_stages)
+.PHONY: quality setup install check dev build build-web $(quality_stages)
 quality:
 	$(if $(remaining_stages),,$(error Invalid FROM '$(FROM)'. Choose one of: $(quality_stages)))
 	$(MAKE) --no-print-directory -S $(remaining_stages)
@@ -19,6 +21,14 @@ quality:
 setup: export CI := true
 setup:
 	cd src && $(PNPM) install --frozen-lockfile
+
+install:
+	@if ! $(CARGO) mutants --version 2>/dev/null | grep -q "$(CARGO_MUTANTS_VERSION)"; then \
+		$(CARGO) install --locked cargo-mutants --version $(CARGO_MUTANTS_VERSION); \
+	fi
+	@if ! $(CARGO) audit --version 2>/dev/null | grep -q "$(CARGO_AUDIT_VERSION)"; then \
+		$(CARGO) install --locked cargo-audit --version $(CARGO_AUDIT_VERSION); \
+	fi
 
 check: format-check cargo-fmt-check lint cargo-check cargo-clippy cargo-doc typecheck
 
