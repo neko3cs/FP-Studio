@@ -26,7 +26,7 @@ impl DataVersionWatcher {
         let mut version = data_version(&lock(&connection))?;
         let (stop, stopped) = mpsc::channel::<()>();
         let thread = thread::spawn(move || {
-            while stopped.recv_timeout(interval) == Err(RecvTimeoutError::Timeout) {
+            while let Err(RecvTimeoutError::Timeout) = stopped.recv_timeout(interval) {
                 // 読めなかった場合は次の周期で再確認する。
                 let Ok(next) = data_version(&lock(&connection)) else {
                     continue;
