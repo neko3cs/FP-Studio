@@ -47,16 +47,42 @@ jobs:
         if: matrix.check == 'format'
         run: |
           pnpm exec prettier --check . ../.github
-          cd native-cli && cargo fmt --check
+          cargo fmt --all --check
       - name: Lint
         if: matrix.check == 'lint'
-        run: pnpm lint
+        run: pnpm lint --max-warnings 0
       - name: Type check
         if: matrix.check == 'typecheck'
         run: pnpm typecheck
       - name: Property-based tests
         if: matrix.check == 'pbt'
         run: pnpm test:pbt
+
+  rust:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build the frontend embedded by Tauri
+        run: pnpm build:web
+      - name: Check
+        run: cargo check --workspace --all-targets --locked
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Documentation
+        run: cargo doc --workspace --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - name: Test
+        run: cargo test --workspace --locked
 
   unit:
     name: Unit and coverage (${{ matrix.os }})
@@ -73,9 +99,6 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Unit tests with coverage
         run: pnpm test:coverage
-      - name: Native launcher unit tests
-        working-directory: src/native-cli
-        run: cargo test --locked
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -85,94 +108,38 @@ jobs:
           retention-days: 7
 
   mutation:
-    name: Mutation
+    name: Mutation (${{ matrix.target }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [ts, rust]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Mutation tests
+      - name: TypeScript mutation tests
+        if: matrix.target == 'ts'
         run: pnpm test:mutation --concurrency 2
+      - name: Rust mutation tests
+        if: matrix.target == 'rust'
+        run: |
+          cargo install --locked cargo-mutants --version 27.1.0
+          cargo mutants --no-shuffle --output .
       - name: Upload mutation report
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: mutation
-          path: src/reports/mutation/
-          retention-days: 7
-
-  e2e:
-    name: E2E (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2025, macos-15]
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Download Electron before the first test
-        run: pnpm exec electron --version
-      - name: Build and run Electron E2E tests
-        run: pnpm test:e2e
-      - name: Build Windows installer
-        if: matrix.os == 'windows-2025'
-        run: pnpm package:win --x64
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-      - name: Install and start FP Studio on Windows
-        if: matrix.os == 'windows-2025'
-        shell: pwsh
-        run: |
-          $version = node -p "require('./package.json').version"
-          $installer = Join-Path $PWD "dist/fp-studio-$version-setup.exe"
-          foreach ($file in @($installer, "$installer.blockmap", 'dist/latest.yml')) {
-            if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing Windows release file: $file" }
-          }
-          $installPath = Join-Path $env:RUNNER_TEMP 'FP Studio installed'
-          $setup = Start-Process -FilePath $installer -ArgumentList "/S /D=$installPath" -WindowStyle Hidden -PassThru -Wait
-          if ($setup.ExitCode -ne 0) { throw "Installer exited with code $($setup.ExitCode)." }
-          $executable = Join-Path $installPath 'FP Studio.exe'
-          ./e2e/check-installed-windows.ps1 -ExecutablePath $executable
-          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./e2e/check-installed-windows.ps1 -ExecutablePath $executable
-          if ($LASTEXITCODE -ne 0) { throw "Windows PowerShell 5.1 CLI check failed (exit code $LASTEXITCODE)." }
-          node ./e2e/check-packaged-cli.cjs (Join-Path $installPath 'resources/fp-studio.exe')
-          if ($LASTEXITCODE -ne 0) { throw "Installed CLI smoke test failed." }
-          node ./e2e/check-windows-gui.cjs $executable
-      - name: Check the native macOS CLI in the app bundle
-        if: matrix.os == 'macos-15'
-        run: |
-          pnpm exec electron-builder --mac --dir --publish never
-          node e2e/check-unix-packages.cjs
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-      - name: Save verified Windows release files
-        if: matrix.os == 'windows-2025'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: windows-release
+          name: mutation-${{ matrix.target }}
           path: |
-            src/dist/*-setup.exe
-            src/dist/*-setup.exe.blockmap
-            src/dist/latest.yml
-          if-no-files-found: error
-          retention-days: 7
-      - name: Upload E2E results
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: e2e-${{ matrix.os }}
-          path: src/test-results/
-          include-hidden-files: true
+            src/reports/mutation/
+            src/mutants.out/
           retention-days: 7
 
-  linux-cli-package:
-    name: Packaged CLI without a display (Linux)
+  security:
+    name: Security audit
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -180,9 +147,55 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Build and check deb and AppImage CLI
+      - name: Audit Rust dependencies
         run: |
-          pnpm exec playwright install-deps chromium
-          pnpm build
-          pnpm exec electron-builder --linux deb AppImage --publish never
-          node e2e/check-unix-packages.cjs
+          cargo install --locked cargo-audit --version 0.23.0
+          cargo audit
+      - name: Audit JavaScript dependencies
+        if: always()
+        run: pnpm audit --audit-level=high
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run E2E tests
+        run: pnpm test:e2e
+      - name: Upload E2E results
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: e2e
+          path: src/test-results/
+          include-hidden-files: true
+          retention-days: 7
+
+  package:
+    name: Package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Build the installers
+        run: pnpm build
+      - name: Check the packaged CLI
+        if: runner.os != 'Windows'
+        run: node e2e/package/check-unix-packages.cjs
+      - name: Install and check FP Studio on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./e2e/package/check-windows-installer.ps1

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use tauri::State;
 
-use crate::update::{UpdateManager, UpdateState};
+use fp_studio_core::update::{UpdateManager, UpdateState};
 
 type Manager<'a> = State<'a, Arc<UpdateManager>>;
 
