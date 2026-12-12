@@ -1145,7 +1145,7 @@ dependencies = [
 
 [[package]]
 name = "fp-studio"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "fp-studio-core",
  "serde_json",
@@ -1160,7 +1160,7 @@ dependencies = [
 
 [[package]]
 name = "fp-studio-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "fp-studio-core",
  "serde",
@@ -1170,7 +1170,7 @@ dependencies = [
 
 [[package]]
 name = "fp-studio-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "chrono",
  "pollster",
