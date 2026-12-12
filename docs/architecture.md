@@ -171,6 +171,7 @@ flowchart TB
 | :--- | :--- |
 | Rust 3 クレート間の依存方向（`fp-studio-cli` の GUI 非依存、`fp-studio-core` の Tauri 非依存） | 構造で強制（Cargo ワークスペースの `Cargo.toml` 依存宣言） |
 | WebView から OS / DB への権限境界 | 構造で強制（Tauri v2 の Capabilities と公開コマンドの明示登録） |
+| Tauri コマンド登録とフロントエンド・Rust 間の IPC 契約 | テストで強制（結合テストで定義済みコマンドの登録・呼び出しと JSON 形を検証） |
 | Rust 算出ロジック・TS プレビュー算出・Excel 数式の同期 | テストで強制（Rust `proptest` + TS `fast-check` の境界値・性質テスト、および `export` テストの数式完全一致アサーション） |
 | `domain/` の無依存、`commands/` の薄さ、`services/` の SQL 禁止、IFPUG 編集 UI の不在 | PR レビューで照合 |
 
