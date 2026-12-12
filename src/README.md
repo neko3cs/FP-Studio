@@ -1,57 +1,43 @@
 # FP Studio 開発ガイド
 
-FP Studio は、Electron + Vite で構成されたデスクトップアプリケーションです。見積と計測を支える UI とロジックは `src/` 以下の Node / Electron プロジェクトで実装されており、開発時はここを起点に動作を確認します。
+FP Studio は、Tauri v2（Rust バックエンド + React / Fluent UI フロントエンド）で構成されたデスクトップアプリケーションです。開発時は `src/` を起点に動作を確認します。
 
 ## リポジトリ構成
 
-- `src/`: アプリ本体。Electron のメインプロセス、レンダラープロセス、共通モジュールを含みます。
-- `src/src/renderer`: React + Fluent UI を使った UI。通常の React フローで開発できます。
-- `src/src/main`: Electron の起動処理や IPC ハンドラを管理します。
-- `src/tests` など: Vitest や Stryker などのテスト関連コードもこの階層に含まれます。
+`src/` は pnpm プロジェクト兼 Cargo ワークスペースです。
+
+- `src/src/`: React + Fluent UI のフロントエンド。
+- `src/src-tauri/`: Tauri GUI クレート（コマンド・ダイアログ・プラグイン）。
+- `src/crates/fp-studio-core/`: UI に依存しないコア（算出・SQLite・Excel 出力・更新状態）。
+- `src/crates/fp-studio-cli/`: CLI。コアだけに依存します。
+- `src/e2e/`: Playwright のシナリオと配布物の検証スクリプト。
 
 ## セットアップ
 
-GNU Make、CI と同じ Node.js `26.13.0`、`package.json` の `packageManager` に指定した pnpm を使用します。リポジトリのルートで、ロックファイルに従って依存関係をインストールします。
+GNU Make、CI と同じ Node.js `26.13.0`、`package.json` の `packageManager` に指定した pnpm、CI と同じ Rust `1.100.1`（rustup）を使用します。Linux では [Tauri が必要とするシステムパッケージ](../.github/actions/setup/action.yml) も必要です。リポジトリのルートで依存関係をインストールします。
 
 ```bash
 make setup
 ```
 
-`better-sqlite3` は Electron 向けのネイティブモジュールのため、`pnpm dev` / `pnpm start` を実行すると自動的に Electron ABI に合わせた再ビルドが走ります。不要なトラブルを避けるには Node のバージョンを固定し、`pnpm install` をやり直した後に `pnpm dev` を再起動してください。
+品質ゲート全体を実行するには、追加で `cargo-mutants` と `cargo-audit` を `cargo install --locked` で導入します（版は [Tests ワークフロー](../.github/workflows/test.yml) を参照）。
 
 ## 開発
-
-GNU Make と pnpm が使える環境で、リポジトリのルートから実行します。
 
 ```bash
 make dev
 ```
 
-`make dev` は `src/` で `pnpm dev` を実行し、renderer と main をホットリロード付きで起動します。型検査とアプリのビルドを行うには `make build` を実行します。
+`make dev` は Vite の開発サーバーと Tauri アプリを起動します。開発用ビルドでは更新の自動確認を行いません。`make build` はインストーラーを作成します。
 
 ### CLI の開発時起動
 
-`make build` を実行した後、`src/` で Electron に CLI のエントリーポイントを渡します。通常の Node.js とはネイティブ ABI が異なるため、プロジェクトの Electron を使います。
-
 ```bash
-ELECTRON_RUN_AS_NODE=1 pnpm exec electron ./out/main/cli.js --help
+cd src
+cargo run -p fp-studio-cli -- --help
 ```
 
-```powershell
-$env:ELECTRON_RUN_AS_NODE = '1'
-try { pnpm exec electron ./out/main/cli.js --help }
-finally { Remove-Item Env:ELECTRON_RUN_AS_NODE }
-```
-
-### ネイティブモジュール再構築
-
-`NODE_MODULE_VERSION` の不一致エラーが出た場合は、次のコマンドを使って Electron 向けに再コンパイルしてください。
-
-```bash
-pnpm run native:electron
-```
-
-このコマンドは `better-sqlite3` に留まらず、ネイティブバインディングを使っている依存関係全般を Electron ABI に合わせて再構築します。
+利用中のデータに触れずに試すには、`FP_STUDIO_APP_DATA_PATH` に一時ディレクトリの絶対パスを指定します。
 
 ## 検証
 
@@ -71,20 +57,11 @@ make quality
 
 CI の構成・方針は [テスト方針の「CI での実行」](../docs/tests.md#ci-での実行) を参照してください。
 
-リポジトリのルートから `make test` で単体・統合テストを、`make test-e2e` で Electron の E2E テストを実行できます。個別にカバレッジや変異テストを実行する場合は `src/` で次のコマンドを使います。
-
-```bash
-npm run test:coverage
-npm run test:mutation
-```
-
-### テスト実行の役割
-
-- `make test`: `pnpm test` を呼び出し、Vitest で単体・統合テストを実行します。
-- `make test-e2e`: `pnpm test:e2e` を呼び出し、ネイティブ依存の再構築、ビルド、Playwright の順に実行します。
-- `pnpm test:pbt`: Vitest のファイルフィルタ（`.pbt.test.` の部分一致）で `*.pbt.test.ts` のみ実行します。ファイルは `vitest.config.ts` の `unit` または `integration` の `include` 配下に配置する必要があり、新規追加時は `pnpm exec vitest list .pbt.test. --filesOnly` で実行対象に含まれているか確認してください。
-- `npm run test:coverage`: Vitest に `coverage` オプションを追加し、`src/coverage/` に HTML レポートを出力します。ターミナルにもサマリーが表示されます。
-- `npm run test:mutation`: Stryker を使った mutation testing。既存テストが意図したとおりにコードの変化を検出できるかを確かめます。
+- `make cargo-test`: `cargo test --workspace`。実 SQLite、移行、CLI、Excel 数式、IPC 契約を検証します。
+- `make test`: Vitest で単体・結合テストを実行します。
+- `make test-e2e`: Vite の開発サーバーを Tauri IPC モックに接続し、Playwright を実行します。初回は `pnpm exec playwright install chromium` が必要です。
+- `pnpm test:pbt`: `*.pbt.test.ts` のみを実行します。Rust のプロパティベーステストは `cargo test` に含まれます。
+- `pnpm test:coverage` / `pnpm test:mutation`: カバレッジと Stryker の変異テストです。`make test-mutation` は `cargo mutants` も実行します。
 
 ### カバレッジの基準
 
@@ -98,17 +75,14 @@ Mutation score は、テストが本当にロジックの壊れを見つけら�
 
 ## 配布ビルド
 
-配布ビルドは `native-cli/rust-toolchain.toml` で指定した Rust ツールチェーンを使い、同梱する CLI ランチャーをビルドします。ランチャーの単体テストは `src/native-cli/` で `cargo test --locked` を実行します。
-
-プラットフォーム別のパッケージングは以下で実行します。
+リポジトリのルートで実行すると、実行中の OS 向けの配布物を `src/target/release/bundle/` に作成します。CLI は `bundle.externalBin` で同梱します。
 
 ```bash
-pnpm build:mac
-pnpm build:win
-pnpm build:linux
+make build
+cd src && node e2e/package/check-unix-packages.cjs # macOS / Linux
 ```
 
-Windows インストーラーは Windows 上で `pnpm build:win` を実行して作成します。パッケージング時に対象の Electron と CPU アーキテクチャ向けに `better-sqlite3` を再構築します。
+更新用の署名と `latest.json` はリリースワークフローが作成します。署名鍵の準備と手順は [AGENTS.md](../AGENTS.md#releasing) を参照してください。
 
 ## データ保存とローカル運用
 

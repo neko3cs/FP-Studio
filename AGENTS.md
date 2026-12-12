@@ -17,22 +17,25 @@ When a design document and the code disagree, **the document is authoritative** 
 - IFPUG standard difficulty rules and weight tables are **read-only**. Do not re-add UI for editing them — that UI existed once and was deliberately reverted in Issue #1 (see ADR-007).
 - VAF (Value Adjustment Factor) is **intentionally excluded**. The tool counts UFP only. Do not add VAF calculation without an explicit user request (see ADR-002).
 - All business data stays **local** (SQLite). No cloud sync. The update feed is the only outbound network call, and it never carries user data (see ADR-006).
-- `analyzeFunctionPoint()` in `shared/fp.ts` is the **single source of truth** for difficulty/FP. The Excel export's formulas are the one deliberate duplicate — change both together (see ADR-005).
+- `analyze_function_point` in `src/crates/fp-studio-core/src/domain/fp.rs` is the **source of truth** for saved difficulty/FP. The form preview (`src/src/domain/fp.ts`) and the Excel export's formulas are deliberate duplicates — change all three together (see ADR-005, ADR-015).
 
 ## Commands
 
 Run these Make targets from the repository root.
 
 ```bash
-make setup    # Install dependencies from the lockfile
+make setup    # Install Node dependencies from the lockfile
+make install  # Install pinned Rust quality tools (cargo-mutants, cargo-audit) if missing
 make dev      # Start the development app
-make build    # Type-check and build the app
-make check    # Check formatting, lint, and types without editing source files
+make build    # Type-check and build the installers (bundles the CLI)
+make check    # Check formatting, lint, types, and Rust docs without editing source files
 make test     # Run unit and integration tests
-make test-e2e # Build and run Electron E2E tests
+make test-e2e # Run Playwright against Vite with a mocked Tauri IPC
 ```
 
-Run individual pnpm commands from `src/`. See `src/package.json` for available scripts.
+Run individual pnpm and cargo commands from `src/` (the Cargo workspace root). See `src/package.json` for available scripts.
+
+`make test-mutation` needs `cargo-mutants` and `make security` needs `cargo-audit`; run `make install` to install the pinned versions via `cargo install --locked` (matching `.github/workflows/test.yml`).
 
 ### Local Quality Gate
 
@@ -40,7 +43,7 @@ After every implementation, run `make quality` from the repository root. The `Ma
 
 If earlier results are still valid, resume at the failed stage with `make quality FROM=<stage>`, for example `make quality FROM=test-e2e`. Rerun `make quality` from the beginning after editing source files.
 
-Thresholds live only in `vitest.config.ts` and `stryker.config.json` — do not lower them to pass. When coverage or mutation score falls short, find the uncovered branches / surviving mutants in the reports (`coverage/`, `reports/mutation/`) and add boundary-value or branch tests.
+Thresholds live only in `vitest.config.ts` and `stryker.config.json` (Rust mutation scope: `src/.cargo/mutants.toml`) — do not lower them to pass. When coverage or mutation score falls short, find the uncovered branches / surviving mutants in the reports (`coverage/`, `reports/mutation/`) and add boundary-value or branch tests.
 
 ### GitHub Actions
 
@@ -52,20 +55,21 @@ CI design is documented in `docs/tests.md` under 「CI での実行」.
 
 ## Releasing
 
-Releases are run by `.github/workflows/release.yml` on a `release-*` tag push. Rationale and the unsigned-build trade-offs are in ADR-009.
+Releases are run by `.github/workflows/release.yml` on a `release-*` tag push. Rationale and the unsigned-build trade-offs are in ADR-009 and ADR-016.
 
-1. Bump `version` in `src/package.json` and get it merged to `main` (normal commit/PR rules apply).
-2. Push the tag `release-<version>` (e.g. `release-0.3.0`) from that commit. The workflow fails if the tag and `package.json` disagree. Do not switch to electron-builder's default `v` prefix: the project kept `release-` for continuity with past tags, and `tagNamePrefix` in `electron-builder.yml` must stay in sync with the workflow trigger and its version check.
+**One-time setup before the first Tauri release** (the workflow refuses to run without it): generate an updater key pair with `pnpm tauri signer generate -w <path outside the repository>`, put the public key in `plugins.updater.pubkey` of `src/src-tauri/tauri.conf.json`, and store the private key and its password in the `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` repository secrets. Never commit the private key. Losing it means installed apps can no longer be updated.
+
+1. Bump `version` in `src/package.json` and `workspace.package.version` in `src/Cargo.toml` (then `cargo check` to refresh `Cargo.lock`), and get it merged to `main` (normal commit/PR rules apply). `tauri.conf.json` reads the version from `package.json`.
+2. Push the tag `release-<version>` (e.g. `release-0.5.0`) from that commit. The workflow fails if the tag and `package.json` disagree. Keep the `release-` prefix: the release page URL opened on macOS depends on it.
    Alternatively run the workflow manually (Actions tab or `gh workflow run release.yml --ref main`): it tags `main`'s HEAD itself and refuses to run on other branches or if the tag already exists. Do not use the GitHub "Draft a new release" form — it only creates the tag on publish, which would ship an empty release.
-3. The workflow runs the full Tests workflow, then each OS job uploads into a single **draft** release.
-4. Before asking the user to publish, confirm the draft contains `latest.yml`, `latest-mac.yml`, `latest-linux.yml` and the Windows/mac `.blockmap` files, and that each `url` in them matches an uploaded asset name. Linux has no separate `.blockmap` — the AppImage embeds it. `gh release view <tag>` and `gh release download <tag> -p <file> -O -` work on drafts.
+3. The workflow runs the full Tests workflow, builds each OS, then uploads everything into a single **draft** release.
+4. Before asking the user to publish, confirm the draft contains `latest.json`, each installer and its `.sig`, and that every `url` in `latest.json` matches an uploaded asset name. `gh release view <tag>` and `gh release download <tag> -p latest.json -O -` work on drafts.
 5. **Promoting the draft to a published release ships an update to every user — get explicit user approval first.**
 
-- Never build and upload release assets by hand. Manual uploads omitted `latest*.yml`, which silently broke auto-update for every release up to 0.2.1.
-- Builds are intentionally unsigned (cost). Do not add code signing or notarization unless the user asks. Consequence: macOS auto-update does not work (Squirrel.Mac requires a signature); Windows auto-update does.
-- `artifactName` in `electron-builder.yml` uses `${name}` (`fp-studio`), not `${productName}`. The space in "FP Studio" makes uploaded file names diverge from the URLs written into `latest*.yml`.
-- To check packaging locally without signing credentials (verified with electron-builder 26.15.3):
-  `pnpm exec electron-vite build && CSC_IDENTITY_AUTO_DISCOVERY=false pnpm exec electron-builder --mac --publish never`, then inspect `dist/latest-mac.yml`. Delete `dist/` afterwards.
+- Never build and upload release assets by hand: `latest.json` would be missing or stale and auto-update breaks silently.
+- Builds are intentionally not OS-code-signed (cost). Do not add code signing or notarization unless the user asks. The updater's own signature is separate and required. macOS does not auto-install; it links to the release page.
+- Users of the Electron version (0.4.x and earlier) cannot auto-update to the Tauri version; say so in the first Tauri release notes.
+- To check packaging locally: `make build`, then `node e2e/package/check-unix-packages.cjs` from `src/`.
 
 ## Development Rules
 
@@ -78,7 +82,7 @@ Releases are run by `.github/workflows/release.yml` on a `release-*` tag push. R
 Things that have actually cost time. Not derivable from the code.
 
 - `pnpm install`/`pnpm update` can fail with `ERR_PNPM_PUBLIC_HOIST_PATTERN_DIFF` (stale `node_modules` vs. `.npmrc`'s `shamefully-hoist=true`) or hang waiting on a TTY prompt to remove `node_modules`. Run `CI=true pnpm install` to resolve non-interactively.
-- After bumping the `electron` devDependency, the first `pnpm test:e2e` run can time out on the first spec while Playwright downloads the new Electron binary mid-run. Re-run the suite once the binary is cached — this is not a real regression.
-- `better-sqlite3` is built for Electron, so its ABI does not match the Node that runs vitest. The DB-query layer cannot be unit-tested; only Playwright e2e exercises real SQLite. Rationale (ADR-003) and the workaround (`repositories/settings-parsing.ts`) are in `docs/architecture.md`; test scope and limits are in `docs/tests.md`.
-- `DifficultyRule.det` buckets with strict `<`, `reference` with `<=`. They look symmetric and are not. The Excel formula must mirror this exactly — the exact-string assertions in `src/src/main/export/project-excel.test.ts` guard it; keep them when touching either side.
-- Unit tests run on Windows in CI. Build expected file paths with `path.join()`, never a hardcoded `/`-separated literal (see `app-paths.test.ts`).
+- `tauri::generate_context!` needs `src/dist`, so build the frontend before any cargo command that compiles `src-tauri` (the Make targets do this).
+- `externalBin` is only in `src-tauri/tauri.bundle.conf.json`, and `createUpdaterArtifacts` only in `tauri.release.conf.json`. Moving them into `tauri.conf.json` makes `cargo check` fail without a built CLI, and local builds fail without the signing key.
+- `DifficultyRule.det` buckets with strict `<`, `reference` with `<=`. They look symmetric and are not. The Excel formula must mirror this exactly — the exact-string assertions in `src/crates/fp-studio-core/src/export/project_excel.rs` guard it; keep them when touching either side.
+- Unit tests run on Windows in CI. Build expected file paths with `PathBuf::join` / `path.join()`, never a hardcoded `/`-separated literal (see `app_paths.rs`).

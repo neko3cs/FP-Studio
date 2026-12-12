@@ -44,6 +44,9 @@ FP Studioは、業務システムや業務アプリの規模をファンクシ�
 
 ## インストール方法
 
+> [!IMPORTANT]
+> Electron 版（0.4.x 以前）からはアプリ内の自動更新で移行できません。Releases から新しい版を一度手動でインストールしてください。保存データはそのまま引き継がれます。
+
 配布済みのアプリは、GitHub Releasesからダウンロードして利用できます。
 
 - [Releases - neko3cs/FP-Studio](https://github.com/neko3cs/FP-Studio/releases)
@@ -54,18 +57,18 @@ FP Studioは、業務システムや業務アプリの規模をファンクシ�
 
 CLI からプロジェクトや機能を編集し、集計や Excel 出力を行えます。GUI と同じローカルデータを使い、GUI が開いていれば保存済みの変更が自動で表示されます。
 
-インストールしたアプリに同梱されているランチャーを使用します。以下のパスは実際の配置先に置き換えてください。
+インストールしたアプリに同梱されている `fp-studio-cli` を使用します。以下のパスは実際の配置先に置き換えてください。
 
 | 環境 | ヘルプの表示 |
 | --- | --- |
-| Windows（PowerShell） | `& '<インストール先>/resources/fp-studio.exe' --help` |
-| macOS | `"/Applications/FP Studio.app/Contents/Resources/fp-studio-cli" --help` |
-| Linux（deb） | `"/opt/FP Studio/resources/fp-studio-cli" --help` |
-| Linux（AppImage） | `./fp-studio.AppImage --appimage-extract` を実行し、`./squashfs-root/resources/fp-studio-cli --help` |
+| Windows（PowerShell） | `& "$env:LOCALAPPDATA\FP Studio\fp-studio-cli.exe" --help` |
+| macOS | `"/Applications/FP Studio.app/Contents/MacOS/fp-studio-cli" --help` |
+| Linux（deb） | `/usr/bin/fp-studio-cli --help` |
+| Linux（AppImage） | `--appimage-extract` で展開し、`./squashfs-root/usr/bin/fp-studio-cli --help` |
 
-Windows では `resources` ディレクトリを `PATH` に追加すると、`fp-studio.exe` を任意の作業ディレクトリから呼び出せます。macOS と Linux では、上記の実行ファイルを絶対パスで呼び出せます。Linux の deb と展開した AppImage の CLI は画面サーバーなしで実行できます。
+CLI は単体の実行ファイルで、Linux では画面サーバーなしで実行できます。
 
-Windows PowerShell 5.1 から引用符付きの値を直接渡す場合は、PowerShell による再解釈を避けるため、たとえば `fp-studio.exe --% project create --name "Project \"A\""` と指定します。
+Windows PowerShell 5.1 から引用符付きの値を直接渡す場合は、PowerShell による再解釈を避けるため、たとえば `fp-studio-cli.exe --% project create --name "Project \"A\""` と指定します。
 
 各コマンドの詳細は `project create --help` のように表示できます。たとえば `project list` で ID を取得し、`project get --project-id PROJECT_ID` で機能一覧と集計を確認します。操作結果は JSON で返ります。Excel の出力先に同名ファイルがある場合はエラーになります。
 
@@ -77,7 +80,7 @@ AI エージェントで使う Agent Skill は、次のコマンドでインス�
 npx skills add neko3cs/FP-Studio --skill fp-studio
 ```
 
-手動で導入する場合は、[skills/fp-studio](skills/fp-studio) ディレクトリを利用するエージェントの Skills ディレクトリにコピーしてください。Codex ならリポジトリの `.agents/skills/`、Claude Code なら `.claude/skills/` に置きます。エージェントにランチャーの場所を伝えると、ヘルプを参照して操作できます。
+手動で導入する場合は、[skills/fp-studio](skills/fp-studio) ディレクトリを利用するエージェントの Skills ディレクトリにコピーしてください。Codex ならリポジトリの `.agents/skills/`、Claude Code なら `.claude/skills/` に置きます。エージェントに CLI の場所を伝えると、ヘルプを参照して操作できます。
 
 ## データ保存先
 

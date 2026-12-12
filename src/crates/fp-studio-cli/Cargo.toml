@@ -1,0 +1,15 @@
+[package]
+name = "fp-studio-cli"
+description = "FP Studio の CLI"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# GUI・WebView のクレートは追加しない（画面サーバーなしで動かすため）。
+[dependencies]
+fp-studio-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
