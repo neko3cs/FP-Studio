@@ -1,13 +1,9 @@
 [package]
 name = "fp-studio-core"
-description = "FP Studio core logic and CLI"
+description = "FP Studio UI-independent core library"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
-
-[[bin]]
-name = "fp-studio-cli"
-path = "src/bin/fp-studio-cli.rs"
 
 [dependencies]
 chrono = "0.4.46"

@@ -4,6 +4,7 @@ members = [
     "crates/fluentui-tokens",
     "crates/gpui-fluentui",
     "crates/fp-studio-core",
+    "crates/fp-studio-cli",
     "crates/fp-studio",
 ]
 

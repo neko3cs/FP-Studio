@@ -1,7 +1,7 @@
 //! CLI の実行（`main/cli/index.ts` の移植）。成功は stdout の JSON、失敗は stderr の
 //! `{"error": ...}`。終了コードは 0 成功、1 操作エラー、2 引数エラー。
 
-pub mod commands;
+mod commands;
 
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -10,10 +10,10 @@ use std::process::ExitCode;
 
 use serde_json::json;
 
-use crate::app_paths;
-use crate::domain::{Result, StudioError};
-use crate::services::Studio;
 use commands::{Invocation, Outcome, Parsed, parse_command};
+use fp_studio_core::app_paths;
+use fp_studio_core::domain::{Result, StudioError};
+use fp_studio_core::services::Studio;
 
 const OPERATION_ERROR: u8 = 1;
 const USAGE_ERROR: u8 = 2;
@@ -85,7 +85,7 @@ fn run(
     }
 }
 
-pub fn main() -> ExitCode {
+fn main() -> ExitCode {
     let args: std::result::Result<Vec<String>, _> = std::env::args_os()
         .skip(1)
         .map(|arg| arg.into_string())
