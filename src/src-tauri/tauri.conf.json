@@ -38,7 +38,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM3MTFFNUQ0MEIzQkJGQTgKUldTb3Z6c0wxT1VSTit2NlU4amRkcmJndis5L0FVb2s4V1JIZ1N5OFlIS1A1ZVdZSSttYk8zWjAK",
       "endpoints": ["https://github.com/neko3cs/FP-Studio/releases/latest/download/latest.json"]
     }
   }
