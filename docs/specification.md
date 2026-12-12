@@ -220,7 +220,7 @@ JSON として読めた設定のうち一部の項目だけが欠けている場
 
 単一ウィンドウ。左端に常設のナビゲーションがあり、2つのビューを切り替える。ウィンドウ最小サイズは 1200×760、初期サイズは 1440×900。
 
-同じデータ保存先を使う FP Studio は、起動中に起動アイコンを連続でクリックしても1つだけ起動する。起動済みの状態で再度開くと、作業中のウィンドウを前面に表示する。最小化していた場合は復元し、macOS でウィンドウだけを閉じていた場合は開き直す。
+FP Studio は、起動中に起動アイコンを連続でクリックしても1つだけ起動する。この判定はデータ保存先ではなくアプリ単位で行い、`FP_STUDIO_APP_DATA_PATH` で保存先を分けても同時に2つは起動しない。起動済みの状態で再度開くと、作業中のウィンドウを前面に表示する。最小化していた場合は復元し、macOS でウィンドウだけを閉じていた場合は開き直す。
 
 | 画面 | 役割 |
 | :--- | :--- |
@@ -547,8 +547,11 @@ CLI は GUI と同じデータを使う。操作にはプロジェクト ID と�
 
 | 項目 | 内容 |
 | :--- | :--- |
-| 連携先 | 配布物のリリース公開先（`electron-updater` の更新フィード） |
+| 連携先 | GitHub Releases の更新マニフェスト `latest.json`（[ADR-016](architecture.md#adr-016-自動アップデートを-tauri-plugin-updater-と-github-releaseslatestjsonへ移行する)） |
 | 対応 OS | Windows と Linux（AppImage の GUI はベストエフォート配布）で自動ダウンロード・再起動適用まで行う。macOS は配布物が未署名のため自動ダウンロードせず、新バージョン検出時に手動ダウンロード案内を表示し、既定ブラウザで GitHub Releases ページを開く（[ADR-009](architecture.md#adr-009-リリースを-github-actions-で行い当面はコード署名しない)） |
+| 更新の検証 | 更新パッケージはリリース時に付けた署名で検証し、検証に失敗した更新は適用しない |
+| 確認の契機 | リリース版の起動時だけ自動で確認する。開発用ビルド（デバッグビルド）では確認しない |
+| インストールの契機 | 利用者が「今すぐインストール」を押したときだけ適用する。ダウンロード済みの更新を、アプリの終了時に暗黙に適用することはない |
 | 送受信 | バージョン情報の取得と、更新パッケージのダウンロード（macOS はバージョン情報の取得のみ）。利用者の見積りデータは一切送信しない |
 | 失敗時 | 状態を `error` にしてメッセージを通知カードに表示する。アプリの操作は継続できる |
 
@@ -594,25 +597,27 @@ sequenceDiagram
 
 | 配布形式 | CLI の呼び出し先 |
 | :--- | :--- |
-| Windows インストーラー | `resources\fp-studio.exe` |
-| macOS アプリバンドル | `FP Studio.app/Contents/Resources/fp-studio-cli` |
-| Linux deb | インストールしたアプリの `resources/fp-studio-cli` |
-| Linux AppImage | AppImage の展開先にある `resources/fp-studio-cli` |
+| Windows インストーラー | インストール先フォルダー直下の `fp-studio-cli.exe`（GUI の `fp-studio.exe` と同じフォルダー） |
+| macOS アプリバンドル | `FP Studio.app/Contents/MacOS/fp-studio-cli` |
+| Linux deb | `/usr/bin/fp-studio-cli` |
+| Linux AppImage | AppImage の展開先にある `usr/bin/fp-studio-cli` |
 
-CLI は利用者が指定した各引数の境界と文字を保持する。相対パスの出力先は呼び出し元の作業ディレクトリを基準とし、`FP_STUDIO_APP_DATA_PATH` が指定されていればその保存先を使用する。標準出力と標準エラーは UTF-8 とし、CLI が返す内容と終了コードを呼び出し元に届ける。同梱実行環境や CLI の起動ファイルが欠けている場合は、標準エラーに `{"error":"メッセージ"}` の形式で理由を出力し、終了コード `1` で終了する。
+CLI のファイル名は、どの OS でも `fp-studio-cli`（Windows は `.exe` 付き）で、GUI の実行ファイルと同じ階層に置く。CLI は単体の実行ファイルで、GUI や WebView、別途の実行環境を必要としない。
 
-`fp-studio.ps1` とシェルスクリプトによる呼び出しは、表の実行ファイルに置き換える。Linux の CLI は deb または展開した AppImage から使う。Snap は CLI の提供対象外とする。
+CLI は利用者が指定した各引数の境界と文字を保持する。相対パスの出力先は呼び出し元の作業ディレクトリを基準とし、`FP_STUDIO_APP_DATA_PATH` が指定されていればその保存先を使用する。標準出力と標準エラーは UTF-8 とし、CLI が返す内容と終了コードを呼び出し元に届ける。
+
+Linux の CLI は deb または展開した AppImage から使う。Snap は提供しない。
 
 ### Agent Skill の起動案内と操作例
 
-起動手順と見積り操作の判断を、スキル単体で読める1つの `SKILL.md` にまとめる。配布版の同梱ランチャーを絶対パスで呼び出し、最初に `--help` で起動を確認する。インストール先や展開先が異なる場合は実際の配置先から [配布版の CLI 起動](#配布版の-cli-起動) の相対パスをたどる。
+起動手順と見積り操作の判断を、スキル単体で読める1つの `SKILL.md` にまとめる。配布版に同梱された CLI を絶対パスで呼び出し、最初に `--help` で起動を確認する。インストール先や展開先が異なる場合は実際の配置先から [配布版の CLI 起動](#配布版の-cli-起動) の位置をたどる。
 
 | 配布形式 | スキルが案内する探し方 |
 | :--- | :--- |
-| Windows インストーラー | 標準インストール先の候補は `%LOCALAPPDATA%\Programs\fp-studio\resources\fp-studio.exe`。PowerShell では `&` で引用した実行ファイルのパスを呼び出す |
-| macOS アプリバンドル | `/Applications/FP Studio.app/Contents/Resources/fp-studio-cli` を候補に、配置されたアプリバンドル内を確認する |
-| Linux deb | `/opt/FP Studio/resources/fp-studio-cli` を候補に、deb が配置したファイルを確認する |
-| Linux AppImage | `--appimage-extract` で展開し、展開先の `resources/fp-studio-cli` を使う |
+| Windows インストーラー | 標準インストール先の候補は `%LOCALAPPDATA%\FP Studio\fp-studio-cli.exe`。PowerShell では `&` で引用した実行ファイルのパスを呼び出す |
+| macOS アプリバンドル | `/Applications/FP Studio.app/Contents/MacOS/fp-studio-cli` を候補に、配置されたアプリバンドル内を確認する |
+| Linux deb | `/usr/bin/fp-studio-cli` を候補に、`dpkg-query -L` で deb が配置したファイルを確認する |
+| Linux AppImage | `--appimage-extract` で展開し、展開先の `usr/bin/fp-studio-cli` を使う |
 
 使うコマンドの引数は、インストール済み CLI のサブコマンド別 `--help` で確認する。スキルには、対象特定、機能の試算、依頼に応じた保存、集計の読み戻し、Excel 出力の各操作を示す例を1本載せる。例は手順を説明するために掲載し、スキルの導入時や通常の見積り操作では実行しない。
 
