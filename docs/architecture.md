@@ -6,43 +6,42 @@
 
 ## 全体構成と境界
 
-GUI は Electron の三プロセス構成で、CLI も同じローカルの SQLite ファイルを使う。
+GUI は Tauri v2（OS 標準 WebView 上の React フロントエンド + Rust バックエンド）で構成し、CLI も同じローカルの SQLite ファイルを使う。Rust 側は Cargo ワークスペースで `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する（[ADR-013](#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する)）。
 
 ```mermaid
 flowchart TB
     subgraph device["利用者のマシン（Windows / macOS / Linux）"]
-        subgraph app["FP Studio（Electron アプリ）"]
-            renderer["Renderer プロセス<br/>React + Fluent UI"]
-            preload["Preload<br/>window.fpStudio（contextBridge）"]
-            main["Main プロセス<br/>IPC / Service / Repository"]
+        subgraph app["FP Studio（Tauri v2 アプリ）"]
+            frontend["フロントエンド（WebView）<br/>React + Fluent UI"]
+            tauri["Tauri GUI（src-tauri）<br/>コマンド・ダイアログ・プラグイン"]
         end
-        cli["CLI<br/>Electron の Node モード"]
+        cli["CLI（fp-studio-cli）<br/>単体 Rust バイナリ"]
+        core["コアライブラリ（fp-studio-core）<br/>domain / database / repositories / services / export / update"]
         db[("SQLite<br/>FP Studio.db")]
         xlsx["Excel ブック（.xlsx）"]
     end
 
-    feed["GitHub Releases<br/>（更新フィード）"]
+    feed["GitHub Releases<br/>（更新マニフェスト latest.json）"]
 
-    renderer -->|型付き API 呼び出し| preload
-    preload -->|ipcRenderer.invoke| main
-    main -->|状態変更イベント| preload
-    preload -->|購読コールバック| renderer
-    main -->|better-sqlite3 + Drizzle| db
-    cli -->|better-sqlite3 + Drizzle| db
+    frontend -->|"@tauri-apps/api（invoke）"| tauri
+    tauri -->|状態変更イベント（emit / listen）| frontend
+    tauri --> core
+    cli --> core
+    core -->|rusqlite（bundled）| db
     cli -->|出力先パスを指定| xlsx
-    main -->|保存ダイアログ経由で書き出し| xlsx
-    main -.->|バージョン確認・更新取得のみ| feed
+    tauri -->|保存ダイアログ経由で書き出し| xlsx
+    tauri -.->|バージョン確認・更新取得のみ| feed
 ```
 
-データ格納先（`app.getPath('appData')/FP Studio/`）。
+データ格納先（OS 標準の設定ディレクトリ配下の `FP Studio/`）。
 
 | OS | パス |
 | :--- | :--- |
 | macOS | `~/Library/Application Support/FP Studio/` |
-| Windows | `~/AppData/Roaming/FP Studio/` |
+| Windows | `~/AppData/Roaming/FP Studio/`（環境変数 `APPDATA` 優先） |
 | Linux | `${XDG_CONFIG_HOME:-$HOME/.config}/FP Studio/` |
 
-同ディレクトリに DB 本体（`FP Studio.db`）とスキーマ移行時のバックアップ（`migration-backups/`）を置く。環境変数 `FP_STUDIO_APP_DATA_PATH` を設定すると格納先を差し替えられる（E2E テストで使用）。
+Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（未設定時は `$HOME/.config`）を使う。同ディレクトリに DB 本体（`FP Studio.db`）とスキーマ移行時のバックアップ（`migration-backups/`）を置く。環境変数 `FP_STUDIO_APP_DATA_PATH` に絶対パスを設定すると格納先を差し替えられる（CLI の検証やサンプル実行で使用）。
 
 ### 不変条件・境界
 
@@ -50,16 +49,17 @@ flowchart TB
 
 **存在しないもの（意図的な不在）**
 
-- **業務データを送る外部 API 呼び出しは存在しない。** 唯一の外部通信は更新フィードへのバージョン確認とパッケージ取得（[ADR-006](#adr-006-自動アップデートを-electron-updater-と-github-releases-で行う)）
+- **業務データを送る外部 API 呼び出しは存在しない。** 唯一の外部通信は更新フィードへのバージョン確認とパッケージ取得（[ADR-016](#adr-016-自動アップデートを-tauri-plugin-updater-と-github-releaseslatestjsonへ移行する)）
 - **難易度ルール・重み表を編集する UI は存在しない。** 復活させないこと（[ADR-007](#adr-007-難易度ルールと重み表を読み取り専用にする)）
 - **VAF の計算は存在しない。** 合計は常に UFP（[ADR-002](#adr-002-ufp-のカウントに特化しvaf-を除外する)）
 - **ログイン・権限・マルチユーザーは存在しない。** アクターは単一
-- **Renderer から SQLite への経路は存在しない。** DB は GUI の Main プロセスと CLI が共有し、両方とも同じサービス・リポジトリを経由する
+- **フロントエンド（WebView）から SQLite への直接経路は存在しない。** DB は Tauri GUI の Rust バックエンドと CLI が共有し、両方とも `fp-studio-core` の同じサービス・リポジトリを経由する
+- **CLI から WebView・GUI ライブラリへの依存は存在しない。** `fp-studio-cli` は `fp-studio-core` のみに依存し、ディスプレイサーバーや WebKitGTK なしで動作する
 
 **計算に関する不変条件**
 
-- **`analyzeFunctionPoint()`（`shared/fp.ts`）が難易度・FP 算出の唯一の正。** 同じ計算を別の場所で書き直さない
-- **例外は Excel 出力の数式だけで、これは意図的な二重実装。** 変更時は必ず両方を同期させる（[ADR-005](#adr-005-excel-出力は値ではなく数式で書き出す)）
+- **`fp-studio-core` の `analyze_function_point`（`domain/fp.rs`）が確定算出の唯一の正。** 保存値・集計・CLI の算出はすべてここを通す
+- **例外はフロントエンドの入力中プレビュー（`src/domain/fp.ts`）と Excel 出力の数式の 2 箇所のみで、どちらも意図的な複製。** 計算規則を変更するときは必ず 3 箇所すべてを同期させる（[ADR-005](#adr-005-excel-出力は値ではなく数式で書き出す)、[ADR-015](#adr-015-確定算出の正本を-rust-コアに置き入力中プレビュー用の-typescript-算出をテストで同期する)）
 - **DET は `<`、参照数は `<=` でバケット判定する。** `DifficultyRule.det` は `[中の開始値, 大の開始値]`、`reference` は `[小の上限, 中の上限]` と意味が違う。ここを揃えてしまうと境界値だけが静かにずれる
 - **合計 UFP と概算工数は永続化しない。** 常に機能エントリから導出する。DB に集計値を持たせない
 - **`difficulty` と `function_points` は入力値の変更に必ず追随する。** 入力を書き換えたのに派生値が古いまま、という状態を作らない
@@ -69,7 +69,7 @@ flowchart TB
 - **プロジェクトを消せば、属する機能も消える**（`ON DELETE CASCADE`）。孤児レコードは存在しない
 - **プロジェクト一覧は `updated_at` 降順、機能一覧は `created_at` 降順。** この並び順は仕様であり、実装都合で変えない
 - **生産性は小数第2位に丸めて保存する。** プロジェクト個別値が無い／非数のときのみ `settings.defaultProductivity` にフォールバックする
-- **`settings` テーブルの `difficultyRules` / `weightTable` は JSON 文字列。** 型のスキーマを変えるときは移行と、`settings-parsing.ts` の後方互換の扱いをセットで考える
+- **`settings` テーブルの `difficultyRules` / `weightTable` は JSON 文字列。** 型のスキーマを変えるときは移行と、`repositories/settings_parsing.rs` の後方互換の扱いをセットで考える
 - **スキーマ移行は既存データを消さない。** 版数が変わるときは全テーブルを JSON へ書き出して `migration-backups/` に保存してから作り直し、トランザクションで戻す
 
 ## 責務と依存方向
@@ -78,92 +78,102 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    subgraph renderer["Renderer（src/renderer/）"]
+    subgraph frontend["フロントエンド（src/src/）"]
         components["components / App"]
         hooks["hooks"]
+        cmdclient["commands/ — Tauri invoke / listen 呼び出し"]
+        tsfp["domain/fp.ts — 型と入力中プレビュー算出"]
     end
 
-    subgraph bridge["Preload（src/preload/）"]
-        api["window.fpStudio: StudioApi"]
+    subgraph tauriapp["Tauri GUI（src/src-tauri/）"]
+        tcmd["commands/ — Tauri コマンド・保存ダイアログ"]
+        plugins["plugins / watcher — 単一起動・更新・外部変更監視"]
     end
 
-    subgraph mainproc["Main（src/main/）"]
-        ipc["ipc/ — チャネル登録と入出力の窓口"]
+    subgraph clibin["CLI（src/crates/fp-studio-cli/）"]
+        cli["cli/ — 引数解析・JSON 入出力"]
+    end
+
+    subgraph core["Core（src/crates/fp-studio-core/）"]
         service["services/ — 検証・業務ルール・組み立て"]
-        repo["repositories/ — 永続化"]
-        exporter["export/ — Excel 生成"]
-        updater["update-manager — 自動更新"]
-    end
-
-    subgraph shared["Shared（src/shared/）"]
-        fp["fp.ts — 型と FP 算出ロジック"]
-        ipcdef["ipc.ts — チャネル名と API 型"]
+        repo["repositories/ — 永続化・設定解析"]
+        database["database/ — SQLite 接続・移行・監視"]
+        exporter["export/ — Excel 生成（rust_xlsxwriter）"]
+        updater["update/ — 更新状態機械・トレイト"]
+        domain["domain/ — 型・エラー・FP 算出ロジック"]
     end
 
     dbfile[("SQLite")]
 
     components --> hooks
-    hooks --> api
-    api --> ipc
-    ipc --> service
-    ipc --> exporter
-    ipc --> updater
+    hooks --> cmdclient
+    hooks -.-> tsfp
+    cmdclient -->|Tauri IPC| tcmd
+    tcmd --> service
+    tcmd --> exporter
+    tcmd --> updater
+    plugins --> database
+    plugins --> updater
+    cli --> service
+    cli --> exporter
     service --> repo
-    repo --> dbfile
+    repo --> database
+    database --> dbfile
 
-    hooks -.-> fp
-    service -.-> fp
-    exporter -.-> fp
-    api -.-> ipcdef
-    ipc -.-> ipcdef
+    service -.-> domain
+    exporter -.-> domain
+    repo -.-> domain
 ```
 
 **層をまたぐ呼び出しのルール**
 
-- Renderer は Electron の API を直接触らない。外部との接点は `window.fpStudio` だけ
-- `ipc/` は薄く保つ。業務ルールと検証は `services/` に置く
-- `services/` は SQL を書かない。永続化は `repositories/` 経由
-- `shared/` はどの層からも参照されるが、**どの層にも依存しない**。Electron・React・DB のいずれも import しない
-- 新しい機能は `shared/fp.ts`（型・ロジック）→ `shared/ipc.ts`（チャネルと API 型）→ `main/ipc/handlers.ts` → `preload/index.ts` → Renderer の hooks / components の順で実装する。この順序を守ると型が先に通り、経路の付け忘れが起きない
+- フロントエンドは `commands/` 経由で `@tauri-apps/api` の `invoke` / `listen` を呼ぶ。コンポーネントから `invoke` を直接呼ばず、`useFpStudioApp` に集約する
+- `src-tauri/src/commands/` は薄く保つ。業務ルールと検証は `fp-studio-core` の `services/` に置く
+- `fp-studio-core` は Tauri・WebView・CLI 引数解析に依存しない。`services/` は SQL を直接書かず、`repositories/` 経由で永続化する
+- `fp-studio-core` の `domain/` はどの層にも依存しない
+- `fp-studio-cli` は `fp-studio-core` のみに依存し、`src-tauri` や GUI 関連クレートを一切参照しない
+- 新しい機能は `fp-studio-core`（`domain` → `repositories` → `services`）→ `src-tauri/src/commands/`（および必要なら `fp-studio-cli`）→ フロントエンド（`commands/` → `hooks/` → `components/`）の順で実装する
 
 ### 責務の分担
 
 別の実装へ置き換えても守る分担。現在のメソッド・フックの一覧はコードを参照する。
 
-**Main プロセス**
+**Rust バックエンド・CLI（`fp-studio-core` / `src-tauri` / `fp-studio-cli`）**
 
 | 責務 | 置き場所 | 守ること |
 | :--- | :--- | :--- |
-| チャネルの窓口 | `ipc/` | 業務ルールを持たず、`services/` へ渡すだけにする。**唯一の例外が Excel 出力**で、保存ダイアログの表示・キャンセル判定・ファイル書き込みをここで行う |
-| 入力検証・派生値の確定・集計つき結果の組み立て | `services/` | 検証はすべて保存より前に終える。難易度・FP は `shared/fp.ts` に算出させ、ここで確定してから保存を依頼する。機能を操作したら必ずプロジェクトの更新日時も更新する |
-| 永続化 | `repositories/` | SQL と ORM の知識をここに閉じる。業務上の判断をしない |
-| 設定値の解析 | `repositories/settings-parsing.ts` | ネイティブ依存を持たない純粋関数にする（[tests.md](tests.md#テストスコープ)） |
-| 難易度・FP の算出と集計 | `shared/fp.ts` | どの層にも依存しない純粋関数。算出の唯一の正 |
-| Excel ブックの生成 | `export/` | `shared/fp.ts` と同じ規則を Excel 数式として書き出す、意図的な二重実装（[ADR-005](#adr-005-excel-出力は値ではなく数式で書き出す)）。ファイルの保存先を知らない |
-| 自動更新 | `update-manager` | アップデート状態を1箇所で保持し、変化のたびに全ウィンドウへ通知する。業務データに触れない |
+| Tauri コマンドの窓口 | `src-tauri/src/commands/` | 業務ルールを持たず、`fp-studio-core` へ渡すだけにする。**唯一の例外が Excel 出力**で、保存ダイアログの表示・キャンセル判定・ファイル書き込みの調整をここで行う |
+| アプリ起動・プラグイン構成 | `src-tauri/src/lib.rs` | 単一起動プラグイン（`tauri-plugin-single-instance`）を他のプラグインより先に登録する。外部変更監視と自動更新（リリースビルドのみ）を起動する |
+| CLI の窓口 | `crates/fp-studio-cli/` | 引数解析・ヘルプ出力・JSON 標準入出力と終了コードの変換だけを担う。業務処理は `fp-studio-core` へ委譲し、更新フィードへアクセスしない |
+| 入力検証・派生値の確定・集計つき結果の組み立て | `crates/fp-studio-core/src/services/` | 検証はすべて保存より前に終える。難易度・FP は `domain/` に算出させ、ここで確定してから保存を依頼する。機能を操作したら必ずプロジェクトの更新日時も更新する |
+| 永続化・設定解析 | `crates/fp-studio-core/src/repositories/` | SQL と設定 JSON の解析・フォールバックをここに閉じる。業務上の判断をしない |
+| DB 接続・スキーマ移行・変更検知 | `crates/fp-studio-core/src/database/` | 接続初期化（WAL・外部キー）、バックアップ付き移行、書き込みトランザクション制御、`PRAGMA data_version` 監視を担う |
+| 難易度・FP の算出と集計 | `crates/fp-studio-core/src/domain/` | どの層にも依存しない純粋な算出ロジック。確定値の唯一の正 |
+| Excel ブックの生成 | `crates/fp-studio-core/src/export/` | `domain/` と同じ規則を Excel 数式として書き出す、意図的な複製（[ADR-005](#adr-005-excel-出力は値ではなく数式で書き出す)、[ADR-014](#adr-014-永続化を-rusqlitebundledに移行しexcel-出力を-rust_xlsxwriter-に移す)）。ファイルの保存先ダイアログを知らない |
+| 自動更新の状態管理 | `crates/fp-studio-core/src/update/` と `src-tauri/` | アップデート状態を 1 箇所で保持し、変化のたびにウィンドウへ通知する。デバッグビルド（`cfg!(debug_assertions)`）では起動時の自動確認を抑止する。業務データに触れない |
 
-- **業務用の IPC チャネルは、登録の前に必ず解除する。** 多重登録を防ぐため、プロジェクト・機能・設定・Excel 出力の全チャネルについて解除してから登録する。アップデート用のチャネルは解除せずに登録しており、再登録を想定していない
-
-**Renderer**
+**フロントエンド（`src/src/`）**
 
 | 責務 | 守ること |
 | :--- | :--- |
-| アプリ全体の状態と副作用 | プロジェクト一覧・選択中プロジェクト・設定・アップデート状態の保持と、`window.fpStudio` の呼び出しを1つのフック（`useFpStudioApp`）に集約する。コンポーネントから `window.fpStudio` を直接呼ばない |
+| Tauri コマンド・イベント呼び出し | `commands/` に集約する。コマンド名・引数・戻り値の型をここに閉じる |
+| アプリ全体の状態と副作用 | プロジェクト一覧・選択中プロジェクト・設定・アップデート状態の保持と、`commands/` の呼び出しを 1 つのフック（`useFpStudioApp`）に集約する。コンポーネントから `commands/` や `invoke` を直接呼ばない |
 | フォームの入力状態 | フォームごとの専用フックに分ける。入力値・プレビュー・送信可否・編集モードはフォーム側のフックが持ち、保存はアプリ全体のフックへ委ねる |
 | ビューの切り替えとレイアウト | `App` が担う。業務上の状態を持たない |
 | 想定外の例外 | 描画中の想定外の例外は `RendererErrorBoundary` が受け止め、画面全体が白くなる代わりに再読み込みできる表示へ切り替える |
 
-- **プロジェクトと機能に対する操作の実行は、単一の窓口（`runAction`）を通す。** 処理中フラグを立てる、直前のエラー表示を消す、例外を捕捉してメッセージへ変換する、処理中フラグを下ろす、の4つをここに集約する。個々の操作で try/catch を書かない（利用者から見た動作は [specification.md](specification.md#処理中の操作可否とエラー表示)）。アップデートの確認・インストールと起動時の初期読み込みは、この窓口を通らない。アップデートの結果はアップデート状態として通知カードへ、初期読み込みの失敗はメッセージバーへ出す
-- **入力中のプレビューと保存時の確定に同じ関数（`analyzeFunctionPoint`）を使う。** 入力中は Renderer 内でプレビューだけを算出し、確定時に Main 側で改めて算出して保存する。プレビュー用の計算を別に書かないことで、表示と保存値の二重管理を避ける。プレビューにも保存時にも、設定に保持された規則・重みを渡す
+- **プロジェクトと機能に対する操作の実行は、単一の窓口（`runAction`）を通す。** 処理中フラグを立てる、直前のエラー表示を消す、例外を捕捉してメッセージへ変換する、処理中フラグを下ろす、の 4 つをここに集約する。個々の操作で try/catch を書かない（利用者から見た動作は [specification.md](specification.md#処理中の操作可否とエラー表示)）。アップデートの確認・インストールと起動時の初期読み込みは、この窓口を通らない。アップデートの結果はアップデート状態として通知カードへ、初期読み込みの失敗はメッセージバーへ出す
+- **入力中のプレビューは `src/domain/fp.ts` で即時算出し、保存時の確定は `fp-studio-core` で算出する。** 両者とも設定に保持された規則・重みを渡し、境界値・プロパティベーステストで結果の一致を担保する（[ADR-015](#adr-015-確定算出の正本を-rust-コアに置き入力中プレビュー用の-typescript-算出をテストで同期する)）
 
 ### 制約の強制手段
 
 | 制約 | 担保方法 |
 | :--- | :--- |
-| Preload と IPC の入出力契約 | 構造で強制（`shared/ipc.ts` の `StudioApi` 型と TypeScript 型検査） |
-| Renderer から Electron API / DB への遮断 | 構造で強制（`contextBridge` による `window.fpStudio` 公開とプロセス分離） |
-| TypeScript 算出ロジックと Excel 数式の同期 | テストで強制（`project-excel.test.ts` の数式完全一致アサーション） |
-| `shared/` の無依存、`ipc/` の薄さ、`services/` の SQL 禁止、IFPUG 編集 UI の不在 | PR レビューで照合 |
+| Rust 3 クレート間の依存方向（`fp-studio-cli` の GUI 非依存、`fp-studio-core` の Tauri 非依存） | 構造で強制（Cargo ワークスペースの `Cargo.toml` 依存宣言） |
+| WebView から OS / DB への権限境界 | 構造で強制（Tauri v2 の Capabilities と公開コマンドの明示登録） |
+| Tauri コマンド登録とフロントエンド・Rust 間の IPC 契約 | テストで強制（結合テストで定義済みコマンドの登録・呼び出しと JSON 形を検証） |
+| Rust 算出ロジック・TS プレビュー算出・Excel 数式の同期 | テストで強制（Rust `proptest` + TS `fast-check` の境界値・性質テスト、および `export` テストの数式完全一致アサーション） |
+| `domain/` の無依存、`commands/` の薄さ、`services/` の SQL 禁止、IFPUG 編集 UI の不在 | PR レビューで照合 |
 
 ## 設計判断と理由（ADR）
 
@@ -171,9 +181,11 @@ flowchart TB
 
 ### ADR-001: デスクトップアプリ（Electron）を選ぶ
 
+> [ADR-013](#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する) により Tauri v2 へ移行。
+
 #### ステータス（Status）
 
-Accepted
+Deprecated
 
 #### 意思決定内容（Decision）
 
@@ -216,9 +228,11 @@ Accepted
 
 ### ADR-003: 永続化は SQLite（better-sqlite3 + Drizzle ORM）
 
+> [ADR-014](#adr-014-永続化を-rusqlitebundledに移行しexcel-出力を-rust_xlsxwriter-に移す) により `rusqlite`（`bundled`）へ移行。
+
 #### ステータス（Status）
 
-Accepted
+Deprecated
 
 #### 意思決定内容（Decision）
 
@@ -262,6 +276,8 @@ Accepted
 
 ### ADR-005: Excel 出力は値ではなく数式で書き出す
 
+> [ADR-014](#adr-014-永続化を-rusqlitebundledに移行しexcel-出力を-rust_xlsxwriter-に移す) により実装を `rust_xlsxwriter` へ移し、[ADR-015](#adr-015-確定算出の正本を-rust-コアに置き入力中プレビュー用の-typescript-算出をテストで同期する) により同期対象を Rust コア・TypeScript プレビュー・Excel 数式の 3 箇所に拡張。
+
 #### ステータス（Status）
 
 Accepted
@@ -284,9 +300,11 @@ Accepted
 
 ### ADR-006: 自動アップデートを electron-updater と GitHub Releases で行う
 
+> [ADR-016](#adr-016-自動アップデートを-tauri-plugin-updater-と-github-releaseslatestjsonへ移行する) により `tauri-plugin-updater` へ移行。
+
 #### ステータス（Status）
 
-Accepted
+Deprecated
 
 #### 意思決定内容（Decision）
 
@@ -352,6 +370,8 @@ Mermaid はユースケース図をネイティブに描けないため、フロ
 
 ### ADR-009: リリースを GitHub Actions で行い、当面はコード署名しない
 
+> [ADR-016](#adr-016-自動アップデートを-tauri-plugin-updater-と-github-releaseslatestjsonへ移行する) により成果物と更新情報の生成を Tauri CLI へ移行（OS コード署名をしない方針と draft 運用は継続）。
+
 #### ステータス（Status）
 
 Accepted
@@ -402,6 +422,8 @@ Accepted
 
 ### ADR-011: CLI と GUI は SQLite を共有し、コミット済みの変更を検知する
 
+> [ADR-013](#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する) により CLI の実行基盤を純粋な Rust バイナリへ移行（SQLite 共有と `PRAGMA data_version` による変更検知は継続）。
+
 #### ステータス（Status）
 
 Accepted
@@ -424,9 +446,11 @@ CLI 用のランチャーを同梱し、配布ビルドで Electron の RunAsNod
 
 ### ADR-012: CLI の起動を各 OS 向けのネイティブランチャーに任せる
 
+> [ADR-013](#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する) により単体 Rust バイナリ `fp-studio-cli` へ置き換え。
+
 #### ステータス（Status）
 
-Accepted
+Deprecated
 
 #### 意思決定内容（Decision）
 
@@ -446,6 +470,124 @@ Windows のランチャーはコンソールサブシステムでビルドし、
 
 - GUI 実行ファイルの引数で CLI に分岐する案には、Windows の GUI サブシステムで終了待ちと標準ストリームを扱うための追加設計が必要になる。Linux では、通常の Electron 起動が画面サーバーへ接続する前に分岐できることも保証する必要がある。
 - FP 計算・Excel 出力・保存処理を別言語の CLI に移す案は、算出規則の共有と既存 DB の互換性の再検証が必要になる。ランチャーだけをネイティブ化すれば、配布時の入口を変えて既存の処理を再利用できる。
+
+### ADR-013: デスクトップ基盤を Electron から Tauri v2 へ移行し、Rust を 3 クレートに分離する
+
+#### ステータス（Status）
+
+Accepted
+
+#### 意思決定内容（Decision）
+
+[ADR-001](#adr-001-デスクトップアプリelectronを選ぶ) の Electron 基盤と [ADR-011](#adr-011-cli-と-gui-は-sqlite-を共有しコミット済みの変更を検知する)・[ADR-012](#adr-012-cli-の起動を各-os-向けのネイティブランチャーに任せる) の `ELECTRON_RUN_AS_NODE` + ネイティブランチャー構成を廃止し、Tauri v2（Rust バックエンド + React / Fluent UI フロントエンド）へ移行する。[ADR-004](#adr-004-ui-に-fluent-ui-react-components-を使う) の Fluent UI React Components は継続使用する。
+
+- フロントエンドは Electron 由来のブリッジ層（`preload` / `contextBridge` / `window.fpStudio` / `IPC_CHANNELS`）を廃止し、`@tauri-apps/api` の `invoke` / `listen` を `commands/` 経由で直接呼ぶ。
+- Rust バックエンドは `src/Cargo.toml` の Cargo ワークスペースで以下の 3 クレートに分離する。
+  - `crates/fp-studio-core`: UI・CLI・Tauri 非依存の純粋 Rust コア（`domain` / `database` / `repositories` / `services` / `export` / `update` / `app_paths`）。
+  - `crates/fp-studio-cli`: `fp-studio-core` のみに依存する単体 CLI バイナリ（`fp-studio-cli`）。WebView や GUI ライブラリに依存しない。配布物へは Tauri の `bundle.externalBin` で同梱する。
+  - `src-tauri`: Tauri コマンド・保存ダイアログ・プラグイン・外部変更監視を束ねる薄い GUI クレート。
+- 対象プラットフォームは macOS / Windows を前提とし、Linux は動作すれば十分とする。OS 標準 WebView の差異（macOS WKWebView と Windows WebView2）は、余白に余裕を持たせ、Fluent UI と標準 Flex/Grid に任せる方針で吸収する。
+- 単一起動の制御には `tauri-plugin-single-instance` を用いる（アプリ ID 単位での制御となる）。
+
+#### 背景（Context）
+
+Electron 構成には、`better-sqlite3` の ABI 不一致により DB 層を単体テストできない問題（[ADR-003](#adr-003-永続化は-sqlitebetter-sqlite3--drizzle-orm)）、`ELECTRON_RUN_AS_NODE` と OS 別ネイティブランチャーを維持する複雑さ（[ADR-012](#adr-012-cli-の起動を各-os-向けのネイティブランチャーに任せる)）、`preload` / `contextBridge` のボイラープレートという保守上の課題があった。Tauri v2 と GPUI の両方でフル機能プロトタイプを作成して比較した結果、継続的な保守容易性と Electron 課題の解消バランスから Tauri v2 を採用した。
+
+#### 影響（Consequences）
+
+- `fp-studio-cli` が単体の Rust バイナリになり、Electron の RunAsNode やランチャーが不要になる。Linux のヘッドレス環境でも WebKitGTK や画面サーバーなしで CLI を実行できる。
+- `bundle.externalBin` で同梱するため、Windows / macOS / Linux ともにバイナリ名は `fp-studio-cli`（Windows は `fp-studio-cli.exe`）に統一され、GUI 実行ファイルと同じ階層へ配置しても衝突しない。
+- `tauri-plugin-single-instance` はデータ格納先（`FP_STUDIO_APP_DATA_PATH`）ごとではなくアプリ ID ごとに単一起動を判定する。
+- macOS WKWebView が WebDriver 非対応のため、GUI の自動 E2E 検証は Vite + Tauri IPC モックと `cargo test` 側結合テストの分担に変わる（[tests.md](tests.md)）。
+- Windows の WebView2 と macOS の WKWebView 間の描画差は、実機確認で担保する必要がある。
+- 配布形式は Windows が NSIS インストーラー、macOS がアプリバンドル（`.app`、配布は `.dmg`）、Linux が deb と AppImage になる。Electron 版で提供していた Snap は提供しない。
+
+#### 他に検討したもの（Alternatives Considered）
+
+- **Electron 継続**: ネイティブ ABI 管理、RunAsNode + ランチャー、IPC ブリッジの保守負荷が残るため却下。
+- **GPUI への全面移行（プロトタイプで比較）**: `fluentui-tokens` + `gpui-fluentui` を自作する 5 クレート構成でプロトタイプを作成した。GPU 自前描画で OS WebView 差異が無い利点はあるものの、GPUI 0.3 系の破壊的変更への追随と Fluent 2 コンポーネント群の自作・保守負荷が個人開発に対して重すぎるため見送った。なお、プロトタイプで得た Core / CLI / GUI のクレート分離の知見を Tauri v2 側へ取り込んだ。
+- **Tauri 単一クレート構成**: `src-tauri` 内に CLI バイナリを同居させると、CLI ビルドにも Tauri や Linux WebKitGTK 等の GUI 依存が引き込まれるため、3 クレートに分離した。
+
+### ADR-014: 永続化を rusqlite（bundled）に移行し、Excel 出力を rust_xlsxwriter に移す
+
+#### ステータス（Status）
+
+Accepted
+
+#### 意思決定内容（Decision）
+
+[ADR-003](#adr-003-永続化は-sqlitebetter-sqlite3--drizzle-orm) の `better-sqlite3` + Drizzle ORM を廃止し、`fp-studio-core` で `rusqlite`（`bundled` フィーチャー）を用いてローカル SQLite にアクセスする。Excel 出力（[ADR-005](#adr-005-excel-出力は値ではなく数式で書き出す)）の実装は `rust_xlsxwriter` へ移し、既存と同じ 4 シート構成・数式（`LET` / `INDEX` / `MATCH`）を出力する。
+
+物理スキーマ（4 テーブル・スキーマ版数 `1.1.0`）とデータ格納先（Electron 版と同じ `FP Studio/`）は維持し、既存データをそのまま引き継ぐ。
+
+#### 背景（Context）
+
+[ADR-013](#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する) でバックエンドと CLI を Rust へ移すにあたり、ネイティブ ABI 不一致を解消して実 SQLite を直接 `cargo test` で検証できるようにする必要があった。また、Excel 出力を Node ランタイムなしで GUI・CLI 双方から呼び出せるようにするため、Rust 完結の生成手段が必要だった。
+
+#### 影響（Consequences）
+
+- `rusqlite`（`bundled`）により SQLite が静的リンクされ、OS 同梱の SQLite バージョン差や Electron ABI 不一致が無くなる。リポジトリ層・スキーマ移行・トランザクション・外部変更検知を実 SQLite に対して `cargo test` で直接テストできる。
+- ORM を使わず明示的な SQL で読み書きするため、カラム対応やトランザクション制御は `repositories/` と `database/` で直接管理する。
+- Excel 数式の一致検証は、`rust_xlsxwriter` で生成した `.xlsx` をテストコード内で展開（`zip` + `roxmltree`）し、数式文字列の完全一致をアサートして担保する。
+
+#### 他に検討したもの（Alternatives Considered）
+
+- **sqlx**: 非同期ランタイム前提であり、ローカル単一ファイル SQLite を同期トランザクションで扱う本アプリには過剰なため却下。
+- **Excel 出力のみ TypeScript（ExcelJS）を残す**: CLI やバックエンドから実行するために Node 実行環境が必要になり、Rust 移行の利点を損なうため却下。
+
+### ADR-015: 確定算出の正本を Rust コアに置き、入力中プレビュー用の TypeScript 算出をテストで同期する
+
+#### ステータス（Status）
+
+Accepted
+
+#### 意思決定内容（Decision）
+
+難易度・FP・集計の確定算出の正本は `fp-studio-core`（`domain/fp.rs`）に置く。一方で、GUI の機能入力フォームにおける入力中リアルタイムプレビューのために、フロントエンドにも TypeScript の算出関数（`src/domain/fp.ts`）を残す。計算規則を変更するときは、`domain/fp.rs`・`src/domain/fp.ts`・Excel 数式（[ADR-005](#adr-005-excel-出力は値ではなく数式で書き出す)）の 3 箇所を必ず同時に更新し、それぞれの境界値テストとプロパティベーステストで一致を担保する。
+
+#### 背景（Context）
+
+入力中のキーストロークごとに Tauri コマンドを非同期呼び出しする構成にすると、非同期状態の管理や入力追い越し対策、フォームフック単体テストでのコマンドモックが必要になる。一方、FP Studio の IFPUG 難易度ルールと重み表は読み取り専用（[ADR-007](#adr-007-難易度ルールと重み表を読み取り専用にする)）であり、算出規則の変更頻度は極めて低い。
+
+#### 影響（Consequences）
+
+- フォーム入力中のプレビューが IPC 往復なしで同期的に即時表示され、操作性要件（10 秒以内の登録）とフォームフックの単純な単体テスト・変異テストを維持できる。
+- 算出ロジックが Rust コア・TypeScript プレビュー・Excel 数式の 3 箇所に存在する。境界条件（DET は `<`、参照数は `<=`）が食い違わないよう、Rust（`proptest`）と TypeScript（`fast-check`）の双方で境界値と性質を検証し続ける必要がある。
+
+#### 他に検討したもの（Alternatives Considered）
+
+- **フロントエンドの算出を廃止し、プレビューも Tauri コマンドで呼ぶ**: 算出実装を Rust と Excel 数式の 2 箇所に抑えられる利点があるが、入力ごとの非同期通信・レースコンディション制御・テスト時のモック増加というコストが生じるため、変更頻度の低い算出規則に対しては過大と判断して見送った。
+
+### ADR-016: 自動アップデートを tauri-plugin-updater と GitHub Releases（latest.json）へ移行する
+
+#### ステータス（Status）
+
+Accepted
+
+#### 意思決定内容（Decision）
+
+[ADR-006](#adr-006-自動アップデートを-electron-updater-と-github-releases-で行う) の `electron-updater` を廃止し、`tauri-plugin-updater` と GitHub Releases の更新マニフェスト（`latest.json`）で自動アップデートを行う。
+
+- Tauri アップデーター用の Ed25519 署名鍵ペアを生成し、公開鍵を `tauri.conf.json` の `plugins.updater.pubkey` に、秘密鍵を GitHub Actions のシークレットに設定してリリース成果物と `latest.json` に署名する。OS のコード署名・公証（Apple Developer / Windows Authenticode）は [ADR-009](#adr-009-リリースを-github-actions-で行い当面はコード署名しない) と同様に当面行わない。
+- Windows（およびベストエフォートの Linux AppImage）は自動ダウンロードと「今すぐインストール」による再起動適用を行う。macOS は OS 未署名のため自動ダウンロードせず `manual` 状態で GitHub Releases ページを案内する。
+- デバッグビルド（`cfg!(debug_assertions)`）では起動時の自動更新チェックを抑止する。
+- ダウンロード済みの更新は利用者が「今すぐインストール」を押したときだけ適用し、アプリ終了時の暗黙インストールは行わない。
+- 旧 Electron 版（`latest*.yml`）から Tauri 版（`latest.json`）への自動更新は不可とし、切り替え版のみ GitHub Releases からの手動インストールとする（既存ローカルデータはそのまま引き継ぐ）。
+
+#### 背景（Context）
+
+Tauri v2 移行に伴い `electron-updater` を継続利用できない。`tauri-plugin-updater` は更新の改ざん検知のために独自の Ed25519 署名を必須としているが、鍵ペアの生成は無料で OS コード署名証明書とは独立している。また、デバッグ起動時に未公開の `latest.json` へ問い合わせてエラー通知カードが出る問題を防ぐ必要があった。
+
+#### 影響（Consequences）
+
+- リリースワークフローは Tauri CLI により成果物・署名ファイル・`latest.json` を生成し、GitHub Releases の draft にアップロードする（[ADR-009](#adr-009-リリースを-github-actions-で行い当面はコード署名しない) の draft 確認と手動公開の運用は維持する）。
+- Electron 版の利用者は Tauri 版への初回移行時のみ手動入れ替えが必要になる。移行後は Tauri 版同士で自動更新が機能する。
+- 更新フィードへの通信は引き続き唯一の外部通信であり、業務データは一切送信しない。
+
+#### 他に検討したもの（Alternatives Considered）
+
+- **自動アップデートを廃止し手動案内のみにする**: Windows 利用者への更新配布が滞るため却下。
+- **Electron 版向けに `latest*.yml` も並行生成して自動移行を試みる**: インストーラー形式や配置先が異なるため安全性と検証コストが見合わず却下。
 
 ## 永続化・整合性・移行
 
@@ -482,19 +624,19 @@ SQLite のファイル1つに4テーブルを置く。接続時に WAL モード
 
 ### アクセスの方針
 
-- **同期 API を使う。** `better-sqlite3` は同期呼び出しで、`services/` も同期で書く。IPC の窓口だけが非同期の形をとる。Renderer から見た非同期性は IPC 由来であって、DB 由来ではない
-- **接続はプロセスごとに1本開き、終了時に閉じる。** GUI は `userData` にデータ保存先を設定し、DB を開く前に Electron の単一起動ロックを取得する。同じ保存先でロックを取得できなかった GUI プロセスは終了する
+- **同期 API を使う。** `rusqlite` は同期呼び出しで、`services/` と `repositories/` も同期で書く。フロントエンドから見た非同期性は Tauri コマンド（IPC）由来であって、DB 由来ではない
+- **接続はプロセスごとに 1 本開き、終了時に閉じる。** GUI は起動時に `tauri-plugin-single-instance` でアプリ単位の二重起動を抑止し、起動済みのウィンドウを前面へ復元する
 - **プロジェクト削除は外部キーの `ON DELETE CASCADE` に任せる。** 機能を個別に消す処理を重ねて書かない
-- **外部変更は、現在の GUI 操作や選択に対して結果が有効な場合に表示する。** データ変更通知を受けた Renderer が再読込と再試行を担当する。新しい通知や GUI 操作によって古くなった結果を適用しない。
-- **集計はアプリ側で行う。** SQL に `SUM` を書かず、取得した機能の一覧を `shared/fp.ts` の集計関数へ渡す。算出規則を `shared/fp.ts` の1箇所に集めるための意図的な選択で、想定件数（1プロジェクトあたり数十〜数百件）ではこれで十分。件数の前提が変わったら見直す
+- **外部変更は、現在の GUI 操作や選択に対して結果が有効な場合に表示する。** `DataVersionWatcher` が 250 ミリ秒ごとに `PRAGMA data_version` を確認し、他プロセス（CLI 等）のコミットを検知したら `studio:data-changed` イベントをフロントエンドへ送る。通知を受けた `useFpStudioApp` が再読込と再試行を担当し、新しい通知や GUI 操作によって古くなった結果を適用しない
+- **集計はアプリ側で行う。** SQL に `SUM` を書かず、取得した機能の一覧を `fp-studio-core` の `domain/` の集計関数へ渡す。算出規則を 1 箇所に集めるための意図的な選択で、想定件数（1 プロジェクトあたり数十〜数百件）ではこれで十分。件数の前提が変わったら見直す
 - **設定はキーと値のテーブルから読み、型のある設定へ組み立てる。** 値が JSON として壊れている・欠けている・型が違う場合は既定値へフォールバックし、例外にしない。設定が読めないだけでアプリが起動不能になることを避けるため
-- **難易度ルールと重みの形の検証と、標準値での補完は `shared/fp.ts` の1箇所に置く。** 設定の読み取り・難易度と FP の算出・Excel に同梱する表の3箇所が同じ関数を使う。読み取った設定は、全 Function Type・全難易度がそろった補完後の値として返す。補完の規則が場所ごとに食い違うと、設定ビューの表示・算出結果・Excel の表が一致しなくなるため
+- **難易度ルールと重みの形の検証と、標準値での補完は `fp-studio-core` の `domain/` に置く。** 設定の読み取り・難易度と FP の算出・Excel に同梱する表の 3 箇所が同じ関数を使う。読み取った設定は、全 Function Type・全難易度がそろった補完後の値として返す。補完の規則が場所ごとに食い違うと、設定ビューの表示・算出結果・Excel の表が一致しなくなるため
 
 ### トランザクションと整合性
 
-- **1つの操作に伴う書き込みは、1つのトランザクションにまとめる。** プロジェクトの複製（プロジェクト1行と機能の全行）、機能の追加・編集・削除（機能の行とプロジェクトの更新日時）が複数の書き込みを伴う。途中で失敗したら、その操作の書き込みをすべて取り消す。複製の途中で失敗して、機能の欠けたプロジェクトが残ることを防ぐため
-- GUI と CLI の入り口で操作全体のトランザクションを開始する。`services/` が `repositories/` を通じて開始する複数行の書き込みは、その内側で行う。`services/` が SQL を書かないという分担は変えない。同期 API のため、トランザクションの中で非同期処理を挟まない
-- スキーマ移行時のデータ復元も1つのトランザクションで行う（[スキーマ移行](#スキーマ移行)）
+- **1 つの操作に伴う書き込みは、1 つのトランザクションにまとめる。** プロジェクトの複製（プロジェクト 1 行と機能の全行）、機能の追加・編集・削除（機能の行とプロジェクトの更新日時）が複数の書き込みを伴う。途中で失敗したら、その操作の書き込みをすべて取り消す。複製の途中で失敗して、機能の欠けたプロジェクトが残ることを防ぐため
+- 書き込み操作と初期化は `BEGIN IMMEDIATE` で直列化し、一覧・詳細・Excel に使うデータは読み取りトランザクション内で取得する。`services/` が SQL を書かないという分担は変えない。同期 API のため、トランザクションの中で非同期処理を挟まない
+- スキーマ移行時のデータ復元も 1 つのトランザクションで行う（[スキーマ移行](#スキーマ移行)）
 
 ### スキーマ移行
 
@@ -515,15 +657,15 @@ SQLite のファイル1つに4テーブルを置く。接続時に WAL モード
 
 | 対象 | 規約 |
 | :--- | :--- |
-| ID | `crypto.randomUUID()` による UUID 文字列 |
-| 日時 | ISO 8601 文字列（`new Date().toISOString()`）で保存。DB の型は `TEXT` |
-| DB カラム名 | スネークケース（`created_at`）。TypeScript 側はキャメルケース（`createdAt`）で、Drizzle のスキーマ定義が対応付ける |
-| パス操作 | 必ず `path.join()` を使う。区切り文字 `/` を直書きすると Windows 環境のテスト・実行で壊れる（`AGENTS.md` の Gotchas 参照） |
-| エラー伝播 | `services/` が日本語のメッセージを持つ `Error` を throw する。IPC 越しに Renderer へ伝わり、`useFpStudioApp` の `runAction` が捕捉してメッセージバーに出す。Renderer 側でメッセージを組み立て直さない |
+| ID | UUID v4 文字列（Rust の `uuid` クレート） |
+| 日時 | ISO 8601 文字列（UTC）で保存。DB の型は `TEXT` |
+| 命名（DB・Rust・JSON） | DB カラム名と Rust フィールド名はスネークケース（`created_at`）。Tauri コマンドおよび CLI の JSON 入出力は `#[serde(rename_all = "camelCase")]` でキャメルケース（`createdAt`）に統一し、フロントエンドの TypeScript 型と一致させる |
+| パス操作 | Rust は `Path` / `PathBuf::join`、TypeScript は `path.join()` を使う。区切り文字 `/` を直書きすると Windows 環境のテスト・実行で壊れる |
+| エラー伝播 | `fp-studio-core` の `services/` が日本語のメッセージを持つ `StudioError` を返す。Tauri コマンド経由でフロントエンドへ伝わり、`useFpStudioApp` の `runAction` が捕捉してメッセージバーに出す。フロントエンド側でメッセージを組み立て直さない |
 | 利用者向け文言 | 日本語とする。文面の正は [specification.md](specification.md#エラー通知仕様) とする |
-| スタイル | Fluent UI の `makeStyles` と `tokens.*`。色・余白の直値を書かない |
-| 共有型 | Renderer と Main が共有する型は `shared/` に置く。`preload` は `StudioApi` 型に完全に従う |
-| テスト名 | `describe` / `it` をすべて日本語の自然文で書き、入れ子の `describe` で機能・操作ごとに束ねる。テストスイートが仕様書として読めることを狙っている |
+| スタイル | Fluent UI の `makeStyles` と `tokens.*`。色・余白の直値を書かない。WKWebView / WebView2 間の差異を吸収するため、余白に余裕を持たせ標準 Flex/Grid に委ねる |
+| コマンド契約 | フロントエンドの Tauri 呼び出しと型は `src/src/commands/` と `src/src/domain/fp.ts` に集約する |
+| テスト名 | TypeScript の `describe` / `it` はすべて日本語の自然文で書き、入れ子の `describe` で機能・操作ごとに束ねる。Rust のテスト関数は検証対象と条件が読める関数名にする |
 
 ## 非機能の実現方式
 
@@ -531,25 +673,25 @@ SQLite のファイル1つに4テーブルを置く。接続時に WAL モード
 
 ### 操作性
 
-- 入力中の難易度・FP プレビューを Renderer 内で `shared/fp.ts` から即時算出し、IPC 往復を待たずにフィードバックする
+- 入力中の難易度・FP プレビューをフロントエンド内で `src/domain/fp.ts` から即時算出し、Tauri IPC 往復を待たずにフィードバックする（[ADR-015](#adr-015-確定算出の正本を-rust-コアに置き入力中プレビュー用の-typescript-算出をテストで同期する)）
 - プロジェクト選択・集計サマリー・機能入力・機能一覧を単一画面に収め、画面遷移なしで連続登録できるようにする
 
 ### オフライン完結・機密性
 
-- 業務データの入出力先はローカルの SQLite ファイルと、利用者が保存先を指定した .xlsx のみ
-- Renderer は `contextBridge` 経由の `window.fpStudio` しか持たない。Node の API を画面へ直接露出しない
-- 外部リンクは既定ブラウザへ委譲し、アプリ内で別ウィンドウを開かない
+- 業務データの入出力先はローカルの SQLite ファイルと、利用者が保存先を指定した `.xlsx` のみ
+- フロントエンド（WebView）は Tauri Capabilities で許可された範囲と明示登録された Tauri コマンドのみを呼び出せる
+- 外部リンクは `tauri-plugin-opener` で既定ブラウザへ委譲し、アプリ内で別ウィンドウを開かない
 
 ### 可搬性
 
-- `electron-builder` で Windows / macOS / Linux 向けに配布物を作る。Linux の GUI はベストエフォート配布とし、CLI は deb と AppImage の配布物で画面サーバーのない環境から利用できることを確かめる
-- パス操作は必ず `path.join()` を使う。区切り文字を直書きするとテストごと Windows で落ちる（`AGENTS.md` の Gotchas 参照）
+- Tauri CLI で Windows / macOS 向けに配布物を作る（Linux は動作すれば十分とし、CLI は deb と AppImage で画面サーバーなしの実行を確かめる）
+- `rusqlite`（`bundled`）によりネイティブ依存の ABI 不一致を排除し、`PathBuf::join` / `path.join()` で OS 間のパス差異を吸収する
 
 ### データ保全
 
-- スキーマが変わっても既存データを引き継ぐ。移行の要否の判定、バックアップを先に書く手順、その限界は「永続化・整合性・移行」の [スキーマ移行](#スキーマ移行) を参照
+- スキーマが変わっても既存データを引き継ぐ。移行の要否の判定、バックアップを先に書く手順は「永続化・整合性・移行」の [スキーマ移行](#スキーマ移行) を参照
 
 ### 見積り精度
 
-- FP 算出ロジックは純粋関数として `shared/fp.ts` に隔離し、単体テストとプロパティベーステスト（`fast-check`）の両方をかける
-- Excel 数式との同期は、生成される数式文字列の完全一致アサーションで固定する
+- FP 算出ロジックは純粋関数として `fp-studio-core`（`domain/fp.rs`）とフロントエンド（`src/domain/fp.ts`）に隔離し、単体テストとプロパティベーステスト（Rust `proptest`、TypeScript `fast-check`）の両方をかける
+- Excel 数式との同期は、`rust_xlsxwriter` で生成した `.xlsx` を展開して数式文字列の完全一致アサーションで固定する
