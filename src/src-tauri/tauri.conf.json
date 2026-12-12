@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FP Studio",
+  "version": "../package.json",
+  "identifier": "com.fpstudio.app",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:5173",
+    "beforeDevCommand": "pnpm run dev:web",
+    "beforeBuildCommand": "pnpm run build:web"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "FP Studio",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1200,
+        "minHeight": 760
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "app", "dmg", "deb", "appimage"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM3MTFFNUQ0MEIzQkJGQTgKUldTb3Z6c0wxT1VSTit2NlU4amRkcmJndis5L0FVb2s4V1JIZ1N5OFlIS1A1ZVdZSSttYk8zWjAK",
+      "endpoints": ["https://github.com/neko3cs/FP-Studio/releases/latest/download/latest.json"]
+    }
+  }
+}

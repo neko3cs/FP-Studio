@@ -1,0 +1,15 @@
+# 変異テストはコアの純粋ロジックと検証・保存層に絞る。
+# Tauri の結線と CLI の入出力は結合テストで守る。
+examine_globs = [
+  "crates/fp-studio-core/src/app_paths.rs",
+  "crates/fp-studio-core/src/domain/**/*.rs",
+  "crates/fp-studio-core/src/services/**/*.rs",
+  "crates/fp-studio-core/src/repositories/**/*.rs",
+  "crates/fp-studio-core/src/database/**/*.rs",
+  "crates/fp-studio-core/src/update/**/*.rs",
+]
+# コアのテストだけで検出する。
+additional_cargo_args = ["--locked"]
+test_package = ["fp-studio-core"]
+# タイミング依存のリトライ待機とスレッド join のみの Drop は除外する。
+exclude_re = ["enable_wal", "DataVersionWatcher>::drop"]
