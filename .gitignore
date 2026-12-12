@@ -183,3 +183,6 @@ reports
 
 # Claude Code worktrees (local checkouts, not repo content)
 .claude/worktrees/
+
+# Rust build output
+src/target/

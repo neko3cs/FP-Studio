@@ -1,36 +1,37 @@
-PNPM ?= pnpm
+CARGO ?= cargo
 FROM ?= format
 
-quality_stages := format format-check lint typecheck test test-coverage test-pbt test-e2e test-mutation
-# Return the suffix starting at the requested stage.
+quality_stages := format format-check lint test build
 stages_from = $(if $(2),$(if $(filter $(firstword $(2)),$(1)),$(2),$(call stages_from,$(1),$(wordlist 2,$(words $(2)),$(2)))))
 remaining_stages := $(if $(filter 1,$(words $(FROM))),$(call stages_from,$(FROM),$(quality_stages)))
 
 .DEFAULT_GOAL := quality
-# Stages share the workspace and must run in order even with -j.
 .NOTPARALLEL:
 .PHONY: quality setup check dev build $(quality_stages)
+
 quality:
 	$(if $(remaining_stages),,$(error Invalid FROM '$(FROM)'. Choose one of: $(quality_stages)))
 	$(MAKE) --no-print-directory -S $(remaining_stages)
 
-setup: export CI := true
 setup:
-	cd src && $(PNPM) install --frozen-lockfile
+	cd src && $(CARGO) fetch
 
-check: format-check lint typecheck
+check: format-check lint
+
+dev:
+	cd src && $(CARGO) run -p fp-studio
+
+build:
+	cd src && $(CARGO) build --workspace
 
 format:
-	cd src && $(PNPM) format
+	cd src && $(CARGO) fmt --all
 
 format-check:
-	cd src && $(PNPM) exec prettier --check . ../.github
+	cd src && $(CARGO) fmt --all -- --check
 
 lint:
-	cd src && $(PNPM) lint --max-warnings 0 --no-cache
+	cd src && $(CARGO) clippy --workspace --all-targets -- -D warnings
 
-dev build typecheck test:
-	cd src && $(PNPM) $@
-
-test-coverage test-pbt test-e2e test-mutation:
-	cd src && $(PNPM) $(subst test-,test:,$@)
+test:
+	cd src && $(CARGO) test --workspace

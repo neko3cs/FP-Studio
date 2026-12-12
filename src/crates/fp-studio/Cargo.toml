@@ -1,0 +1,21 @@
+[package]
+name = "fp-studio"
+description = "FP Studio desktop application"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+fluentui-tokens = { path = "../fluentui-tokens" }
+fp-studio-core = { path = "../fp-studio-core" }
+futures = "0.3"
+gpui = "0.3.0"
+gpui-fluentui = { path = "../gpui-fluentui" }
+gpui_platform = { version = "0.3.0", features = ["font-kit", "runtime_shaders"] }
+open = "5.4"
+rfd = "0.18"
+serde_json = "1.0"
+
+[dev-dependencies]
+gpui = { version = "0.3.0", features = ["test-support"] }
+tempfile = "3.27.0"

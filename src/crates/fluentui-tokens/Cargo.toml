@@ -1,0 +1,6 @@
+[package]
+name = "fluentui-tokens"
+description = "Fluent UI design tokens (generated from @fluentui/react-components)"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
