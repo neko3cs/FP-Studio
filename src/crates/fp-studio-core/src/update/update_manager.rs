@@ -281,8 +281,8 @@ fn send_to(window: &dyn UpdateWindow, state: &UpdateState) {
 
 #[cfg(test)]
 mod tests {
+    use pollster::block_on;
     use serde_json::json;
-    use tauri::async_runtime::block_on;
 
     use super::*;
 

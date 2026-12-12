@@ -10,14 +10,14 @@ description: >-
 
 ## Find the bundled CLI
 
-Use the absolute path to the launcher shipped with the installed app. If the app is in a custom location, use the same path within that installation.
+Use the absolute path to the `fp-studio-cli` executable shipped with the installed app. If the app is in a custom location, use the same path within that installation.
 
-- **Windows (PowerShell):** Set `$cli = Join-Path $env:LOCALAPPDATA 'Programs\fp-studio\resources\fp-studio.exe'` and run `& $cli --help`. If the file is absent, locate the installed FP Studio app, for example via its Start menu shortcut, and look for `resources\fp-studio.exe` beside the app executable.
-- **macOS:** Run `"/Applications/FP Studio.app/Contents/Resources/fp-studio-cli" --help`. If the app is installed elsewhere, find the `FP Studio.app` bundle and use the launcher under `Contents/Resources`.
-- **Linux (deb):** Run `"/opt/FP Studio/resources/fp-studio-cli" --help`. Use `dpkg-query -L fp-studio` to locate `resources/fp-studio-cli` if needed.
-- **Linux (AppImage):** Run the downloaded AppImage with `--appimage-extract` from the directory where you want to unpack it. Invoke the resulting `squashfs-root/resources/fp-studio-cli` by its absolute path with `--help`.
+- **Windows (PowerShell):** Set `$cli = Join-Path $env:LOCALAPPDATA 'FP Studio\fp-studio-cli.exe'` and run `& $cli --help`. If the file is absent, locate the installed FP Studio app, for example via its Start menu shortcut, and look for `fp-studio-cli.exe` beside `fp-studio.exe`.
+- **macOS:** Run `"/Applications/FP Studio.app/Contents/MacOS/fp-studio-cli" --help`. If the app is installed elsewhere, find the `FP Studio.app` bundle and use the executable under `Contents/MacOS`.
+- **Linux (deb):** Run `/usr/bin/fp-studio-cli --help`. Use `dpkg-query -L fp-studio` to locate the files installed by the package if needed.
+- **Linux (AppImage):** Run the downloaded AppImage with `--appimage-extract` from the directory where you want to unpack it. Invoke the resulting `squashfs-root/usr/bin/fp-studio-cli` by its absolute path with `--help`.
 
-Use the same launcher with the subcommand's `--help` before using a command for the first time, for example `& $cli project get --help` in PowerShell. If the launcher cannot be found or started, report the failure to the user.
+Use the same executable with the subcommand's `--help` before using a command for the first time, for example `& $cli project get --help` in PowerShell. If it cannot be found or started, report the failure to the user.
 
 ## Choose the operation the user requested
 
@@ -32,7 +32,7 @@ Identify the application boundary and count distinct business functions. EI hand
 
 ## Optional walkthrough with disposable data
 
-This is a reference example for a user who chooses to try it. Do not run it during skill setup or as part of a normal estimate. In PowerShell, use the absolute launcher path verified above as `$cli`. The helper confines every example command to a new temporary directory and restores the prior data path afterward.
+This is a reference example for a user who chooses to try it. Do not run it during skill setup or as part of a normal estimate. In PowerShell, use the absolute CLI path verified above as `$cli`. The helper confines every example command to a new temporary directory and restores the prior data path afterward.
 
 ```powershell
 $demoDir = Join-Path ([IO.Path]::GetTempPath()) ("fp-studio-" + [guid]::NewGuid())

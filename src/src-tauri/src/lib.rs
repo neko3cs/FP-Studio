@@ -1,22 +1,16 @@
-//! FP Studio のバックエンド。依存方向は `commands` / `cli` → `services` → `repositories` →
-//! `database` で、`domain` はどの層にも依存しない。
+//! Tauri GUI。コマンド・ダイアログ・プラグイン・外部変更監視を束ね、業務処理はコアへ渡す。
 
-pub mod app_paths;
-pub mod cli;
 pub mod commands;
-pub mod database;
-pub mod domain;
-pub mod export;
-pub mod repositories;
-pub mod services;
-pub mod update;
+mod updater;
 
 use std::sync::Arc;
 
-use tauri::{App, AppHandle, Emitter, Manager};
+use tauri::ipc::Invoke;
+use tauri::{App, AppHandle, Emitter, Manager, Runtime};
 
-use database::watcher::{DataVersionWatcher, POLL_INTERVAL};
-use services::Studio;
+use fp_studio_core::database::watcher::{DataVersionWatcher, POLL_INTERVAL};
+use fp_studio_core::services::Studio;
+use fp_studio_core::{app_paths, update::checks_for_updates_on_startup};
 
 pub const DATA_CHANGED_EVENT: &str = "studio:data-changed";
 
@@ -38,10 +32,35 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(studio);
     app.manage(watcher);
 
-    let updates = Arc::new(update::create_update_manager(app.handle()));
+    let updates = Arc::new(updater::create_update_manager(app.handle()));
     app.manage(updates.clone());
-    tauri::async_runtime::spawn(async move { updates.check_for_updates().await });
+    if checks_for_updates_on_startup(cfg!(debug_assertions)) {
+        tauri::async_runtime::spawn(async move { updates.check_for_updates().await });
+    }
     Ok(())
+}
+
+/// 画面から呼べるコマンドの一覧。IPC 契約の結合テストも同じ登録を使う。
+pub fn command_handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        commands::studio::list_projects,
+        commands::studio::get_project,
+        commands::studio::create_project,
+        commands::studio::duplicate_project,
+        commands::studio::rename_project,
+        commands::studio::delete_project,
+        commands::studio::create_function_entry,
+        commands::studio::update_function_entry,
+        commands::studio::delete_function_entry,
+        commands::studio::update_project_productivity,
+        commands::studio::get_settings,
+        commands::studio::update_settings,
+        commands::studio::export_project_to_excel,
+        commands::update::get_update_state,
+        commands::update::check_for_updates,
+        commands::update::install_update,
+        commands::update::open_release_page,
+    ]
 }
 
 pub fn run() {
@@ -54,25 +73,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(setup)
-        .invoke_handler(tauri::generate_handler![
-            commands::studio::list_projects,
-            commands::studio::get_project,
-            commands::studio::create_project,
-            commands::studio::duplicate_project,
-            commands::studio::rename_project,
-            commands::studio::delete_project,
-            commands::studio::create_function_entry,
-            commands::studio::update_function_entry,
-            commands::studio::delete_function_entry,
-            commands::studio::update_project_productivity,
-            commands::studio::get_settings,
-            commands::studio::update_settings,
-            commands::studio::export_project_to_excel,
-            commands::update::get_update_state,
-            commands::update::check_for_updates,
-            commands::update::install_update,
-            commands::update::open_release_page,
-        ])
+        .invoke_handler(command_handler())
         .run(tauri::generate_context!())
         .expect("FP Studio の起動に失敗しました");
 }

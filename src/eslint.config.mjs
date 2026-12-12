@@ -11,8 +11,13 @@ export default defineConfig(
     ignores: [
       '**/node_modules',
       'dist',
-      'src-tauri/target',
+      'out',
+      'target',
       'src-tauri/gen',
+      'playwright-report',
+      'test-results',
+      'mutants.out*',
+      'release-assets',
       'coverage',
       'reports',
       '.stryker-tmp'
@@ -46,10 +51,19 @@ export default defineConfig(
     }
   },
   {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: { URL: 'readonly' }
+    },
+    rules: {
+      '@typescript-eslint/explicit-function-return-type': 'off'
+    }
+  },
+  {
     files: ['**/*.cjs'],
     languageOptions: {
       sourceType: 'commonjs',
-      globals: { module: 'writable', require: 'readonly' }
+      globals: { module: 'writable', require: 'readonly', process: 'readonly', console: 'readonly' }
     },
     rules: {
       '@typescript-eslint/no-require-imports': 'off'

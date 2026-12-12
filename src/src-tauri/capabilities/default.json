@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "メインウィンドウに許可する最小権限",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:default", "opener:default", "updater:default"]
+  "permissions": ["core:default"]
 }

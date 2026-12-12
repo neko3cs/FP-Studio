@@ -6,19 +6,45 @@ import {
   DEFAULT_STUDIO_SETTINGS,
   type CreateFunctionEntryInput,
   type CreateProjectInput,
-  type ProjectDetail
+  type ProjectDetail,
+  type UpdateFunctionEntryInput
 } from '../src/domain/fp'
+
+export interface FakeBackend {
+  /** 画面が呼んだコマンド名。 */
+  commands: string[]
+}
 
 /** 画面が使うコマンドだけを持つ、メモリ上のバックエンド。再読込しても内容は残る。 */
 function createFakeBackend(): (command: string, input: unknown) => unknown {
-  const projects: ProjectDetail[] = []
+  let projects: ProjectDetail[] = []
   let settings = DEFAULT_STUDIO_SETTINGS
-  const now = '2026-12-12T00:00:00.000Z'
+  let sequence = 0
+
+  // 並び順（更新日時・作成日時の降順）が操作順になるよう、時刻は呼ぶたびに進める。
+  function next(): { id: string; now: string } {
+    sequence += 1
+    return {
+      id: `id-${sequence}`,
+      now: new Date(Date.UTC(2026, 0, 1, 0, 0, sequence)).toISOString()
+    }
+  }
 
   function findProject(projectId: string): ProjectDetail {
     const project = projects.find((candidate) => candidate.id === projectId)
     if (!project) throw new Error('対象のプロジェクトが見つかりません。')
     return project
+  }
+
+  function save(project: ProjectDetail, changes: Partial<ProjectDetail> = {}): ProjectDetail {
+    const updated = { ...project, ...changes, updatedAt: next().now }
+    const saved = { ...updated, ...buildProjectSummary(updated, updated.entries) }
+    projects = [saved, ...projects.filter((candidate) => candidate.id !== saved.id)]
+    return saved
+  }
+
+  function analyzed(input: CreateFunctionEntryInput): ReturnType<typeof analyzeFunctionPoint> {
+    return analyzeFunctionPoint(input.functionType, input.det, input.referenceCount)
   }
 
   return (command, input) => {
@@ -28,35 +54,69 @@ function createFakeBackend(): (command: string, input: unknown) => unknown {
       case 'get_project':
         return findProject((input as { projectId: string }).projectId)
       case 'create_project': {
-        const project = {
-          ...buildProjectSummary(
-            {
-              ...(input as CreateProjectInput),
-              id: `project-${projects.length + 1}`,
-              productivity: settings.defaultProductivity,
-              createdAt: now,
-              updatedAt: now
-            },
-            []
-          ),
-          entries: []
+        const { id, now } = next()
+        const record = {
+          ...(input as CreateProjectInput),
+          id,
+          productivity: settings.defaultProductivity,
+          createdAt: now,
+          updatedAt: now
         }
-        projects.unshift(project)
-        return project
+        return save({ ...buildProjectSummary(record, []), entries: [] })
+      }
+      case 'duplicate_project': {
+        const source = findProject((input as { projectId: string }).projectId)
+        const { id, now } = next()
+        return save({
+          ...source,
+          id,
+          name: `${source.name} コピー`,
+          createdAt: now,
+          entries: source.entries.map((entry) => ({ ...entry, id: next().id, projectId: id }))
+        })
+      }
+      case 'rename_project': {
+        const { projectId, name } = input as { projectId: string; name: string }
+        return save(findProject(projectId), { name })
+      }
+      case 'delete_project': {
+        const { projectId } = input as { projectId: string }
+        projects = projects.filter((project) => project.id !== projectId)
+        return null
       }
       case 'create_function_entry': {
         const entry = input as CreateFunctionEntryInput
         const project = findProject(entry.projectId)
-        project.entries.push({
-          ...entry,
-          ...analyzeFunctionPoint(entry.functionType, entry.det, entry.referenceCount),
-          id: `entry-${project.entries.length + 1}`,
-          createdAt: now,
-          updatedAt: now
+        const { id, now } = next()
+        return save(project, {
+          entries: [
+            { ...entry, ...analyzed(entry), id, createdAt: now, updatedAt: now },
+            ...project.entries
+          ]
         })
-        Object.assign(project, buildProjectSummary(project, project.entries))
-        return project
       }
+      case 'update_function_entry': {
+        const { entryId, ...changes } = input as UpdateFunctionEntryInput
+        const project = findProject(changes.projectId)
+        return save(project, {
+          entries: project.entries.map((entry) =>
+            entry.id === entryId ? { ...entry, ...changes, ...analyzed(changes) } : entry
+          )
+        })
+      }
+      case 'delete_function_entry': {
+        const { projectId, entryId } = input as { projectId: string; entryId: string }
+        const project = findProject(projectId)
+        return save(project, {
+          entries: project.entries.filter((entry) => entry.id !== entryId)
+        })
+      }
+      case 'update_project_productivity': {
+        const { projectId, productivity } = input as { projectId: string; productivity: number }
+        return save(findProject(projectId), { productivity })
+      }
+      case 'export_project_to_excel':
+        return null
       case 'get_settings':
         return settings
       case 'update_settings': {
@@ -76,10 +136,12 @@ function createFakeBackend(): (command: string, input: unknown) => unknown {
 }
 
 /** `window.__TAURI_INTERNALS__` を差し込み、`invoke` と `listen` をブラウザーだけで動かす。 */
-export async function mockTauri(page: Page): Promise<void> {
+export async function mockTauri(page: Page): Promise<FakeBackend> {
   const backend = createFakeBackend()
+  const commands: string[] = []
 
   await page.exposeFunction('fakeBackend', (command: string, input: unknown) => {
+    commands.push(command)
     try {
       return { value: backend(command, input) }
     } catch (error) {
@@ -113,4 +175,6 @@ export async function mockTauri(page: Page): Promise<void> {
       __TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener: () => undefined }
     })
   })
+
+  return { commands }
 }

@@ -1,17 +1,17 @@
 //! プロジェクト・機能・設定・Excel 出力のコマンド。引数は `StudioApi` と同じ `input` オブジェクト。
 
-use tauri::{AppHandle, State, WebviewWindow};
+use tauri::{AppHandle, Runtime, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
-use crate::domain::StudioError;
-use crate::domain::fp::{
+use fp_studio_core::domain::StudioError;
+use fp_studio_core::domain::fp::{
     AnalyzeOptions, CreateFunctionEntryInput, CreateProjectInput, DeleteFunctionEntryInput,
     DeleteProjectInput, DuplicateProjectInput, ExportProjectInput, GetProjectInput, ProjectDetail,
     ProjectSummary, RenameProjectInput, StudioSettings, UpdateFunctionEntryInput,
     UpdateProjectProductivityInput, UpdateSettingsInput,
 };
-use crate::export::{build_project_workbook, default_export_file_name};
-use crate::services::Studio;
+use fp_studio_core::export::{build_project_workbook, default_export_file_name};
+use fp_studio_core::services::Studio;
 
 type CommandResult<T> = Result<T, String>;
 
@@ -147,9 +147,9 @@ fn prepare_export(studio: &Studio, project_id: &str) -> CommandResult<(Vec<u8>, 
 }
 
 #[tauri::command]
-pub async fn export_project_to_excel(
-    app: AppHandle,
-    window: WebviewWindow,
+pub async fn export_project_to_excel<R: Runtime>(
+    app: AppHandle<R>,
+    window: WebviewWindow<R>,
     studio: State<'_, Studio>,
     input: ExportProjectInput,
 ) -> CommandResult<()> {

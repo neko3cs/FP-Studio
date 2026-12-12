@@ -12,9 +12,9 @@ export default defineConfig({
           setupFiles,
           include: [
             'src/domain/**/*.test.ts',
-            'src/commands/**/*.test.ts',
             'src/hooks/**/*.test.ts',
-            'src/RendererErrorBoundary.test.ts'
+            'src/RendererErrorBoundary.test.ts',
+            'scripts/**/*.test.ts'
           ]
         }
       },
@@ -23,7 +23,7 @@ export default defineConfig({
           name: 'integration',
           environment: 'jsdom',
           setupFiles,
-          include: ['src/components/**/*.test.tsx']
+          include: ['src/commands/**/*.test.ts', 'src/components/**/*.test.tsx']
         }
       }
     ],

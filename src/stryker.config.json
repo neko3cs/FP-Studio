@@ -29,7 +29,10 @@
     "reports",
     "playwright-report",
     "test-results",
-    "src-tauri"
+    "src-tauri",
+    "crates",
+    "target",
+    "mutants.out*"
   ],
   "vitest": {
     "configFile": "vitest.config.ts",

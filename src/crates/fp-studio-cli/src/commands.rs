@@ -6,15 +6,15 @@ use std::path::PathBuf;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::domain::fp::{
+use fp_studio_core::domain::fp::{
     AnalyzeOptions, CreateFunctionEntryInput, CreateProjectInput, DeleteFunctionEntryInput,
     DuplicateProjectInput, FUNCTION_TYPES, FunctionType, ProjectDetail, RenameProjectInput,
     UpdateFunctionEntryInput, UpdateProjectProductivityInput, UpdateSettingsInput, parse_number,
 };
-use crate::domain::{Result, StudioError};
-use crate::export::build_project_workbook;
-use crate::repositories::StudioRepository;
-use crate::services::{StudioService, preview_function_entry};
+use fp_studio_core::domain::{Result, StudioError};
+use fp_studio_core::export::build_project_workbook;
+use fp_studio_core::repositories::StudioRepository;
+use fp_studio_core::services::{StudioService, preview_function_entry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Action {

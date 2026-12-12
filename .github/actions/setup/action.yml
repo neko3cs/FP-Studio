@@ -1,5 +1,5 @@
 name: Setup project
-description: Install the pinned Node.js and pnpm versions and restore project dependencies
+description: Install the pinned Node.js, pnpm and Rust toolchains and restore project dependencies
 
 runs:
   using: composite
@@ -12,6 +12,17 @@ runs:
         node-version: 26.13.0
         cache: pnpm
         cache-dependency-path: src/pnpm-lock.yaml
+    - name: Install Rust
+      shell: bash
+      run: |
+        rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+        rustup default 1.100.1
+    - name: Install Tauri system packages
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential file libayatana-appindicator3-dev librsvg2-dev libssl-dev libwebkit2gtk-4.1-dev libxdo-dev
     - name: Install dependencies
       shell: bash
       working-directory: src

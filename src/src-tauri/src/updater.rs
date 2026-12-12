@@ -1,6 +1,4 @@
-//! 自動更新。状態機械は `update_manager`、ここは Tauri プラグインを使う実装。業務データに触れない。
-
-pub mod update_manager;
+//! Tauri プラグインを使う自動更新の実装。状態機械はコアが持つ。業務データに触れない。
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -8,8 +6,10 @@ use tauri::{AppHandle, Emitter};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use update_manager::{BoxFuture, ExternalOpener, Platform, UpdateEvent, UpdateWindow, Updater};
-pub use update_manager::{UpdateManager, UpdateState};
+use fp_studio_core::update::{
+    BoxFuture, ExternalOpener, Platform, UpdateEvent, UpdateManager, UpdateState, UpdateWindow,
+    Updater,
+};
 
 pub const STATE_CHANGED_EVENT: &str = "studio:update-state-changed";
 
