@@ -4,9 +4,9 @@
 
 受け入れ基準と非機能目標は [requirements.md](requirements.md)、業務ルールと期待動作は [specification.md](specification.md)、構造上の制約と設計理由は [architecture.md](architecture.md) に書く。**テストケースそのものは文書化しない。** 個別のケースと手順はテストコードを正とする。実行コマンドは [AGENTS.md](../AGENTS.md#commands)、実装後のローカル品質ゲートの実行手順は [AGENTS.md](../AGENTS.md#local-quality-gate) に従う。
 
-Tauri v2 への移行（[ADR-013](architecture.md#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する)）で、検証の役割分担は次の 2 本立てになる。
+検証の役割分担は次の 2 本立てとする（[ADR-013](architecture.md#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する)）。
 
-- **Rust 側（`fp-studio-core` / `fp-studio-cli` / `src-tauri`）**: 実 SQLite・実ファイルに対する検証と、Tauri コマンドの定義・IPC 契約の結合テストを `cargo test` が担う。Electron 版で不可能だった DB 層・スキーマ移行・CLI の実行検証がここに入る
+- **Rust 側（`fp-studio-core` / `fp-studio-cli` / `src-tauri`）**: 実 SQLite・実ファイルに対する検証と、Tauri コマンドの定義・IPC 契約の結合テストを `cargo test` が担う。DB 層・スキーマ移行・CLI の実行検証もここで行う
 - **フロントエンド側（`src/src/`）**: Vitest が単体・コンポーネント・IPC 呼び出し契約を検証し、Playwright が Tauri IPC モック上で要件定義を満たす業務シナリオを検証する。macOS の WKWebView は WebDriver に対応していないため、実際の Tauri ウィンドウを自動操作する E2E は持たず、実機固有の観点は受け入れテストへ委譲する
 
 ## テストスコープ
@@ -29,7 +29,7 @@ Tauri v2 への移行（[ADR-013](architecture.md#adr-013-デスクトップ基�
 | 配布物（NSIS・`.app` / `.dmg`・deb・AppImage）に同梱された CLI | 配布物から取り出した `fp-studio-cli` を起動し、引数の保持、標準入出力、終了コードを確認する | 配布物の検証 |
 | 自動更新の実配信、`latest.json` と署名の整合、macOS / Linux の利用者環境でのインストール | `latest.json` と署名ファイルの存在・URL 一致は draft リリースで確認する。実際のダウンロード〜再起動適用は自動検証の対象外 | リリース時の人手確認 |
 
-- **DB 層は実 SQLite で検証する。** `rusqlite`（`bundled`）は `cargo test` と同じ実行環境で動くため、Electron 版にあった ABI の制約は無い（[ADR-014](architecture.md#adr-014-永続化を-rusqlitebundledに移行しexcel-出力を-rust_xlsxwriter-に移す)）。データ格納先は `tempfile` の一時ディレクトリに差し替え、利用者のデータに触れない
+- **DB 層は実 SQLite で検証する。** `rusqlite`（`bundled`）は `cargo test` と同じ実行環境で動くため、ネイティブ ABI の制約なく実 DB に対してテストできる（[ADR-014](architecture.md#adr-014-永続化を-rusqlitebundledに移行しexcel-出力を-rust_xlsxwriter-に移す)）。データ格納先は `tempfile` の一時ディレクトリに差し替え、利用者のデータに触れない
 - **シナリオテストと単体・結合テストの役割を分ける。** Playwright は Vite の開発サーバー上で `@tauri-apps/api` の呼び出しをモックに置き換え、機能が要件定義を満たしていることを業務シナリオとして検証する。各処理とコマンド契約が正しく動くことは単体テスト・結合テスト（`cargo test`・Vitest）で検証し、実機固有の観点（単一起動・WebView 描画差・日本語 IME）は受け入れテストへ委譲する（[ADR-013](architecture.md#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する)）
 - カバレッジと変異テストの対象ファイルは設定ファイル（`vitest.config.ts` の `coverage.include`、`stryker.config.json` の `mutate`、`src/.cargo/mutants.toml`）を正とする。新しいモジュールを足したら、対象に含めるかを同じ PR で判断する
 
@@ -83,7 +83,7 @@ Tauri v2 への移行（[ADR-013](architecture.md#adr-013-デスクトップ基�
 | 操作性 | 受け入れテストで人が操作して確かめる | 自動計測は無い |
 | オフライン動作・機密性 | 業務データを送る経路が無いことを PR レビューと Tauri Capabilities の設定で照合する。`cargo test` と E2E はネットワークに依存せず通る | 通信が発生しないことを自動で監視する仕組みは無い |
 | 可搬性 | `cargo test` と Vitest を Windows / macOS / Linux の CI で実行する。配布物の検証を Windows / macOS / Linux で行い、同梱 CLI の起動を確かめる | Windows の上書きインストール、macOS / Linux のインストール・初回起動、WebView2 と WKWebView の描画差は人手確認 |
-| データ保存 | `cargo test` が、再起動を模した再接続後とスキーマ移行後にデータが残ること、並行する書き込みが保存されること、移行の途中で失敗したときに変更が残らないことを実 SQLite で確かめる | Electron 版が作成した実データでの移行は、リリース前の実機確認に委ねる |
+| データ保存 | `cargo test` が、再起動を模した再接続後とスキーマ移行後にデータが残ること、並行する書き込みが保存されること、移行の途中で失敗したときに変更が残らないことを実 SQLite で確かめる | 旧バージョンが作成した実データでの移行は、リリース前の実機確認に委ねる |
 | 見積り精度 | 算出ロジックの単体・PBT（Rust・TypeScript）と、Excel 数式の完全一致アサーション | Excel 上で再計算した結果との突き合わせは自動化していない |
 
 ## テスト環境と外部境界
@@ -200,7 +200,7 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 | 生産性のフォールバック | プロジェクト個別値が未設定・非数のときだけ既定値が使われること、丸めが保存値に効くこと、丸めると 0 になる値が丸めた後の検証で弾かれること（プロジェクトの生産性とデフォルト生産性の両方） | — |
 | 複製 | 名前・説明・生産性・全機能の引き継ぎと、ID が新しくなること。途中で失敗したときに機能の欠けたプロジェクトが残らないこと | — |
 | トランザクション・連鎖削除 | 複数の書き込みを伴う操作（複製、機能の追加・編集・削除）が、途中で失敗したときにすべて取り消されること。プロジェクト削除で属する機能も消えること。いずれも実 SQLite で確かめる | 同時に動く複数プロセスの競合は、CLI と GUI 側の接続を模した結合テストの範囲に限る |
-| スキーマ移行 | 旧版数のデータが、バックアップを先に書いたうえで引き継がれること。生産性が数値として読めない行の読み替え。移行途中で失敗したとき元のデータが残ること | Electron 版が作成した実データでの移行は、リリース前の実機確認に委ねる |
+| スキーマ移行 | 旧版数のデータが、バックアップを先に書いたうえで引き継がれること。生産性が数値として読めない行の読み替え。移行途中で失敗したとき元のデータが残ること | 旧バージョンが作成した実データでの移行は、リリース前の実機確認に委ねる |
 | 外部変更検知 | 別の接続のコミットが `PRAGMA data_version` の変化として検知されること | 検知後の画面更新（再読込・再試行・古い結果の破棄）は、フロントエンドの単体テストと IPC モックの範囲 |
 | 設定の解析 | 壊れた JSON・欠損キー・型違いのときに既定値へフォールバックし、パニックしないこと。デフォルト生産性の欠損・非数は組み込みの既定値で補い、数値として保存済みの値を優先すること | — |
 | パス解決 | 期待値を `PathBuf::join` / `path.join()` で組み立てて比較する。区切り文字を直書きすると Windows で落ちる。Linux の格納先が `XDG_CONFIG_HOME` を基準にすること | — |

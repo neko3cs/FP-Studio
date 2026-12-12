@@ -33,7 +33,7 @@ flowchart TB
     tauri -.->|バージョン確認・更新取得のみ| feed
 ```
 
-データ格納先（Electron 版と互換の `FP Studio/` ディレクトリ）。
+データ格納先（OS 標準の設定ディレクトリ配下の `FP Studio/`）。
 
 | OS | パス |
 | :--- | :--- |
@@ -41,7 +41,7 @@ flowchart TB
 | Windows | `~/AppData/Roaming/FP Studio/`（環境変数 `APPDATA` 優先） |
 | Linux | `${XDG_CONFIG_HOME:-$HOME/.config}/FP Studio/` |
 
-Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME` を使い、旧 Electron 版の既存データをそのまま引き継ぐ。同ディレクトリに DB 本体（`FP Studio.db`）とスキーマ移行時のバックアップ（`migration-backups/`）を置く。環境変数 `FP_STUDIO_APP_DATA_PATH` に絶対パスを設定すると格納先を差し替えられる（CLI の検証やサンプル実行で使用）。
+Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（未設定時は `$HOME/.config`）を使う。同ディレクトリに DB 本体（`FP Studio.db`）とスキーマ移行時のバックアップ（`migration-backups/`）を置く。環境変数 `FP_STUDIO_APP_DATA_PATH` に絶対パスを設定すると格納先を差し替えられる（CLI の検証やサンプル実行で使用）。
 
 ### 不変条件・境界
 
@@ -49,7 +49,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME` を�
 
 **存在しないもの（意図的な不在）**
 
-- **業務データを送る外部 API 呼び出しは存在しない。** 唯一の外部通信は更新フィードへのバージョン確認とパッケージ取得（[ADR-006](#adr-006-自動アップデートを-electron-updater-と-github-releases-で行う)、[ADR-016](#adr-016-自動アップデートを-tauri-plugin-updater-と-github-releaseslatestjsonへ移行する)）
+- **業務データを送る外部 API 呼び出しは存在しない。** 唯一の外部通信は更新フィードへのバージョン確認とパッケージ取得（[ADR-016](#adr-016-自動アップデートを-tauri-plugin-updater-と-github-releaseslatestjsonへ移行する)）
 - **難易度ルール・重み表を編集する UI は存在しない。** 復活させないこと（[ADR-007](#adr-007-難易度ルールと重み表を読み取り専用にする)）
 - **VAF の計算は存在しない。** 合計は常に UFP（[ADR-002](#adr-002-ufp-のカウントに特化しvaf-を除外する)）
 - **ログイン・権限・マルチユーザーは存在しない。** アクターは単一
@@ -127,7 +127,7 @@ flowchart TB
 
 **層をまたぐ呼び出しのルール**
 
-- フロントエンドは `commands/` 経由で `@tauri-apps/api` の `invoke` / `listen` を呼ぶ。Electron 時代のブリッジ層（`preload` / `contextBridge` / `window.fpStudio`）は持たない。コンポーネントから `invoke` を直接呼ばず、`useFpStudioApp` に集約する
+- フロントエンドは `commands/` 経由で `@tauri-apps/api` の `invoke` / `listen` を呼ぶ。コンポーネントから `invoke` を直接呼ばず、`useFpStudioApp` に集約する
 - `src-tauri/src/commands/` は薄く保つ。業務ルールと検証は `fp-studio-core` の `services/` に置く
 - `fp-studio-core` は Tauri・WebView・CLI 引数解析に依存しない。`services/` は SQL を直接書かず、`repositories/` 経由で永続化する
 - `fp-studio-core` の `domain/` はどの層にも依存しない
