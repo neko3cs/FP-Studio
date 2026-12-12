@@ -6,33 +6,32 @@
 
 Tauri v2 への移行（[ADR-013](architecture.md#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する)）で、検証の役割分担は次の 2 本立てになる。
 
-- **Rust 側（`fp-studio-core` / `fp-studio-cli` / `src-tauri`）**: 実 SQLite と実ファイルに対する検証を `cargo test` が担う。Electron 版で不可能だった DB 層・スキーマ移行・CLI の実行検証がここに入る
-- **フロントエンド側（`src/src/`）**: Vitest と Playwright が、Tauri の IPC をモックに置き換えた状態で画面の振る舞いを検証する。macOS の WKWebView は WebDriver に対応していないため、実際の Tauri ウィンドウを自動操作する E2E は持たない
+- **Rust 側（`fp-studio-core` / `fp-studio-cli` / `src-tauri`）**: 実 SQLite・実ファイルに対する検証と、Tauri コマンドの定義・IPC 契約の結合テストを `cargo test` が担う。Electron 版で不可能だった DB 層・スキーマ移行・CLI の実行検証がここに入る
+- **フロントエンド側（`src/src/`）**: Vitest が単体・コンポーネント・IPC 呼び出し契約を検証し、Playwright が Tauri IPC モック上で要件定義を満たす業務シナリオを検証する。macOS の WKWebView は WebDriver に対応していないため、実際の Tauri ウィンドウを自動操作する E2E は持たず、実機固有の観点は受け入れテストへ委譲する
 
 ## テストスコープ
 
 | 対象 | 自動検証の範囲 | 主な検証レベル |
 | :--- | :--- | :--- |
-| 難易度・FP の算出と集計（`fp-studio-core` の `domain/`） | 対象 | 単体・プロパティベース（`cargo test` + `proptest`） |
-| 入力検証・業務ルール・組み立て（`fp-studio-core` の `services/`） | 対象（実 SQLite の一時ファイルを使う） | 単体・結合（`cargo test`） |
-| 永続化・設定解析（`repositories/`）、スキーマ移行・バックアップ・外部変更検知（`database/`） | 対象（実 SQLite の一時ファイルを使う） | 結合（`cargo test`） |
+| 難易度・FP の算出と集計（`fp-studio-core` の `domain/`） | 対象 | 単体・プロパティベース・変異（`cargo test` + `proptest`・`cargo-mutants`） |
+| 入力検証・業務ルール・組み立て（`fp-studio-core` の `services/`） | 対象（実 SQLite の一時ファイルを使う） | 単体・結合・変異（`cargo test`・`cargo-mutants`） |
+| 永続化・設定解析（`repositories/`）、スキーマ移行・バックアップ・外部変更検知（`database/`） | 対象（実 SQLite の一時ファイルを使う） | 結合・変異（`cargo test`・`cargo-mutants`） |
 | Excel ブックの生成（`export/`） | 対象 | 結合（`cargo test`。生成した `.xlsx` を展開して数式を完全一致で検証） |
-| データ格納先の解決（`app_paths`） | 対象 | 単体（`cargo test`） |
-| 自動更新の状態管理（`update/`） | 対象（更新フィードとの通信はトレイトで差し替える） | 単体（`cargo test`） |
+| データ格納先の解決（`app_paths`） | 対象 | 単体・変異（`cargo test`・`cargo-mutants`） |
+| 自動更新の状態管理（`update/`） | 対象（更新フィードとの通信はトレイトで差し替える） | 単体・変異（`cargo test`・`cargo-mutants`） |
 | CLI（`fp-studio-cli`） | 引数解析、ヘルプ、JSON 入出力、終了コード、実 SQLite への読み書き、Excel 出力、GUI との同時実行 | 単体・結合（`cargo test`。ビルドした CLI バイナリを実行する） |
-| Tauri コマンドの窓口（`src-tauri/src/commands/`） | コマンドの入出力の JSON 形（キャメルケース）が [コマンド契約](architecture.md#共通実装規約) どおりであること | 単体（`cargo test`） |
+| Tauri IPC の契約（`src-tauri/src/commands/` と `src/commands/`） | 定義・登録されたコマンド名、引数、戻り値の JSON 形（キャメルケース）が一致し、定義済みのコマンドが呼ばれること | 結合（`cargo test`・Vitest） |
 | 難易度・FP のプレビュー算出（`src/domain/fp.ts`） | 対象（Rust の算出との一致を境界値と性質で確かめる） | 単体・プロパティベース・変異（Vitest・fast-check・Stryker） |
-| コマンド呼び出し層（`src/commands/`） | コマンド名・引数・戻り値の型と、IPC モックとの対応 | 単体（Vitest） |
 | フォームのフックとエラー境界（フロントエンド） | 対象 | 単体・変異（Vitest・Stryker） |
 | 表示分岐と操作可否を持つコンポーネント（フロントエンド） | 対象 | コンポーネント（Vitest + Testing Library） |
-| アプリ全体の画面操作（React・`useFpStudioApp`・`commands/` の結線） | IPC をモックに置き換えた状態での通し操作 | E2E（Playwright） |
-| 実際の Tauri ウィンドウ・WebView の描画（WKWebView / WebView2）、単一起動、保存ダイアログ、日本語 IME | 自動検証の対象外 | リリース前の人手確認（macOS / Windows の実機） |
+| アプリ全体の画面操作（React・`useFpStudioApp`・`commands/` の結線） | 要件定義を満たす業務シナリオを、IPC をモックに置き換えた状態で通し検証する | E2E（Playwright） |
+| 実際の Tauri ウィンドウ・WebView の描画（WKWebView / WebView2）、単一起動、保存ダイアログ、日本語 IME | 結合テストの実装コストが高いため上位のテストへ委譲する | 受け入れテスト（macOS / Windows の実機確認） |
 | 配布物（NSIS・`.app` / `.dmg`・deb・AppImage）に同梱された CLI | 配布物から取り出した `fp-studio-cli` を起動し、引数の保持、標準入出力、終了コードを確認する | 配布物の検証 |
 | 自動更新の実配信、`latest.json` と署名の整合、macOS / Linux の利用者環境でのインストール | `latest.json` と署名ファイルの存在・URL 一致は draft リリースで確認する。実際のダウンロード〜再起動適用は自動検証の対象外 | リリース時の人手確認 |
 
 - **DB 層は実 SQLite で検証する。** `rusqlite`（`bundled`）は `cargo test` と同じ実行環境で動くため、Electron 版にあった ABI の制約は無い（[ADR-014](architecture.md#adr-014-永続化を-rusqlitebundledに移行しexcel-出力を-rust_xlsxwriter-に移す)）。データ格納先は `tempfile` の一時ディレクトリに差し替え、利用者のデータに触れない
-- **フロントエンドの E2E は Rust 側を検証しない。** Playwright は Vite の開発サーバー上で React を動かし、`@tauri-apps/api` の呼び出しをモックに置き換える。実 SQLite・移行・CLI・Excel 出力・単一起動は `cargo test` と人手確認で担保する（役割分担の理由は [ADR-013](architecture.md#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する)）
-- カバレッジと変異テストの対象ファイルは設定ファイル（`vitest.config.ts` の `coverage.include`、`stryker.config.json` の `mutate`）を正とする。新しいモジュールを足したら、対象に含めるかを同じ PR で判断する
+- **シナリオテストと単体・結合テストの役割を分ける。** Playwright は Vite の開発サーバー上で `@tauri-apps/api` の呼び出しをモックに置き換え、機能が要件定義を満たしていることを業務シナリオとして検証する。各処理とコマンド契約が正しく動くことは単体テスト・結合テスト（`cargo test`・Vitest）で検証し、実機固有の観点（単一起動・WebView 描画差・日本語 IME）は受け入れテストへ委譲する（[ADR-013](architecture.md#adr-013-デスクトップ基盤を-electron-から-tauri-v2-へ移行しrust-を-3-クレートに分離する)）
+- カバレッジと変異テストの対象ファイルは設定ファイル（`vitest.config.ts` の `coverage.include`、`stryker.config.json` の `mutate`、`src/.cargo/mutants.toml`）を正とする。新しいモジュールを足したら、対象に含めるかを同じ PR で判断する
 
 ## テストレベルと使用ツール
 
@@ -44,23 +43,25 @@ Tauri v2 への移行（[ADR-013](architecture.md#adr-013-デスクトップ基�
 | [Agent Skill の受け入れ基準](requirements.md#fr-10-agent-skill-による-cli-の利用) と [操作の判断](specification.md#agent-skill-による操作の判断) | 配布版とスキルによる人手確認 | スキル単体での起動、試算と保存の区別、対象 ID の確認、更新後の集計、サンプルのデータ分離を検証する |
 | [requirements.md](requirements.md) の業務要件 | シナリオテスト（Playwright E2E ＋ `cargo test` の通し操作）＋受け入れテスト（人手確認） | 起動→プロジェクト作成→機能登録→集計→複製・デフォルト生産性変更などの画面操作を E2E で、再起動後の永続化・移行を `cargo test` で通しで確認する。業務全体の最終判断は人が行う |
 | [requirements.md](requirements.md) の非機能要件 | 要件目標を合否条件とする検証（[非機能要件の検証](#非機能要件の検証)） | オフライン動作・永続化・標準精度・可搬性を確認。操作性「10秒以内」と WebView 間の描画差は人手確認 |
-| [specification.md](specification.md) | インテグレーションテスト（`cargo test`・Vitest）＋計算規則の単体・PBT | `services/` の検証・更新規則、`repositories/` と `database/` の保存・移行、Excel 出力、CLI の入出力、UI コンポーネントの表示分岐と操作可否、FP 算出の境界・全組み合わせ |
+| [specification.md](specification.md) | インテグレーションテスト（`cargo test`・Vitest）＋計算規則の単体・PBT | `services/` の検証・更新規則、`repositories/` と `database/` の保存・移行、Excel 出力、CLI の入出力、Tauri コマンド登録と IPC 契約、UI コンポーネントの表示分岐と操作可否、FP 算出の境界・全組み合わせ |
 | [architecture.md](architecture.md) | 構造による強制＋PR レビュー | Cargo ワークスペースのクレート依存・Tauri Capabilities・型検査・数式完全一致アサーション、および層依存・意図的不在のレビュー（[制約の強制手段](architecture.md#制約の強制手段)） |
-| 詳細設計（文書にしない） | ユニットテスト（`cargo test`・Vitest）＋変異テスト（Stryker） | 純粋ロジック・フック・エラー境界の内部仕様とテスト強度 |
+| 詳細設計（文書にしない） | ユニットテスト（`cargo test`・Vitest）＋変異テスト（`cargo-mutants`・Stryker） | 純粋ロジック・フック・エラー境界の内部仕様とテスト強度 |
 
 ### レベルとツール
 
 | レベル | 対象 | ツール |
 | :--- | :--- | :--- |
-| 単体（Rust） | `domain/` の算出、`app_paths`、`update/` の状態機械、CLI の引数解析、`commands/` の入出力形 | `cargo test`（標準テストハーネス） |
+| 単体（Rust） | `domain/` の算出、`app_paths`、`update/` の状態機械、CLI の引数解析 | `cargo test`（標準テストハーネス） |
 | プロパティベース（Rust） | `domain/` の難易度・FP の広い入力域にわたる性質 | `proptest` |
-| 結合（Rust） | `services/`・`repositories/`・`database/`・`export/` を実 SQLite の一時ファイルで結合した検証、CLI バイナリの実行、生成した `.xlsx` の展開と数式の完全一致 | `cargo test`、`tempfile`、`zip` + `roxmltree` |
-| 単体（TypeScript） | `src/domain/fp.ts`、`src/commands/`、フロントエンドの hooks | Vitest |
+| 結合（Rust） | `services/`・`repositories/`・`database/`・`export/` を実 SQLite の一時ファイルで結合した検証、Tauri コマンド登録と IPC 契約の検証、CLI バイナリの実行、生成した `.xlsx` の展開と数式の完全一致 | `cargo test`、`tempfile`、`zip` + `roxmltree` |
+| 変異（Rust） | `fp-studio-core` の純粋ロジック・検証層のテスト強度 | `cargo-mutants` |
+| 単体（TypeScript） | `src/domain/fp.ts`、フロントエンドの hooks | Vitest |
 | プロパティベース（TypeScript） | `analyzeFunctionPoint` の広い入力域にわたる性質 | Vitest + fast-check |
-| コンポーネント | Fluent UI コンポーネントの表示分岐と操作可否 | Vitest + Testing Library（jsdom） |
-| 変異 | TypeScript の純粋ロジックのテスト強度 | Stryker（Vitest ランナー） |
-| E2E（シナリオ） | Vite 上の React を Tauri IPC モックに接続した通し操作 | Playwright（Chromium） |
-| 静的検査 | 書式・静的解析・型・ビルド | Prettier、`cargo fmt`、ESLint、`cargo clippy`、TypeScript |
+| 結合・コンポーネント（TypeScript） | `src/commands/` の IPC 呼び出し契約、Fluent UI コンポーネントの表示分岐と操作可否 | Vitest + Testing Library（jsdom） |
+| 変異（TypeScript） | TypeScript の純粋ロジックのテスト強度 | Stryker（Vitest ランナー） |
+| E2E（シナリオ） | Vite 上の React を Tauri IPC モックに接続した業務シナリオの通し検証 | Playwright（Chromium） |
+| 静的検査 | 書式・静的解析・型・ドキュメント検査・ビルド | Prettier、`cargo fmt`、ESLint、`cargo check`、`cargo clippy`、`cargo doc`、TypeScript |
+| セキュリティ検証 | 依存ライブラリの既知脆弱性監査 | `cargo audit`、`pnpm audit` |
 
 - テスト名は、TypeScript の `describe` / `it` をすべて日本語の自然文で書き、入れ子の `describe` で機能・操作ごとに束ねる。Rust のテスト関数は検証対象と条件が読める関数名にする（[共通実装規約](architecture.md#共通実装規約)）。テストスイートが仕様書として読めることを狙っている
 - Vitest は `vitest.config.ts` の `projects`（`unit` / `integration`）でレベルを分類する。`pnpm test:unit`・`pnpm test:integration`・`pnpm test:e2e` と `cargo test --workspace` でレベルごとに実行できる
@@ -95,13 +96,13 @@ Tauri v2 への移行（[ADR-013](architecture.md#adr-013-デスクトップ基�
 
 - **Rust のテストは実ファイルと実 SQLite を使う。** 環境変数 `FP_STUDIO_APP_DATA_PATH` または一時ディレクトリでデータ格納先を差し替え、利用者のデータに触れない。WebView やディスプレイは使わないため、Linux のヘッドレス環境でも実行できる
 - **単体・コンポーネントテストは jsdom 上で動かす。** 実際の Tauri ウィンドウは使わない
-- **E2E は Vite の開発サーバーと Tauri IPC モックを使う。** `@tauri-apps/api` の `invoke` / `listen` をモックに置き換えるため、Rust のバイナリは起動しない。Playwright は直列に実行する。サイドメニューのツールチップなど、ブラウザーの描画で確かめられる表示は E2E で確認する
-- **モックと実装の契約は両側で守る。** モックはコマンド名と入出力の形を `src/commands/` の型に合わせて定義する。Rust 側は同じ JSON 形を `commands/` の単体テストで固定する。どちらかだけ変えて食い違う危険は、[重点リスクと検証限界](#重点リスクと検証限界) に挙げる
+- **E2E は Vite の開発サーバーと Tauri IPC モックを使う。** `@tauri-apps/api` の `invoke` / `listen` をモックに置き換え、要件定義に沿った業務シナリオが画面上で成立することを確認する。Playwright は直列に実行する。サイドメニューのツールチップなど、ブラウザーの描画で確かめられる表示も E2E で確認する
+- **Rust とフロントエンドの IPC 契約は結合テストで検証する。** Rust 側の結合テストで全コマンドが登録されていることと入出力 JSON 形（キャメルケース）を検証し、フロントエンド側の結合テストで `src/commands/` が定義されたコマンド名と引数・戻り値契約どおりに呼び出すことを検証する
 - **テストダブルで代替する境界**:
 
 | 境界 | 代替方法 | 理由と限界 |
 | :--- | :--- | :--- |
-| Tauri IPC（フロントエンドから見た Rust） | フック・コンポーネント・E2E で `invoke` / `listen` を差し替える | 実 IPC 経由の通し動作は自動化していない。実 Rust バックエンドとの結線は人手確認 |
+| Tauri IPC（フロントエンドから見た Rust） | コンポーネント・E2E で `invoke` / `listen` を差し替える | シナリオテストは要件充足の確認に専念し、定義されたコマンドの登録・呼び出し契約は結合テストで検証する。実 OS WebView を通した IPC 往復は受け入れテスト（実機確認）に委ねる |
 | 保存ダイアログ・OS のファイル選択 | Rust 側は出力先パスを引数で受けるサービス層を直接検証する。ダイアログの表示とキャンセルは差し替える | 実際のダイアログ操作は自動化していない |
 | 更新フィード（GitHub Releases） | 更新確認の取得処理をトレイトで差し替えて状態遷移を検証する | 実際の確認・ダウンロード・署名検証・再起動適用はリリース時の人手確認に委ねる。テストに資格情報は不要 |
 
@@ -129,20 +130,19 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 | # | 種類 | 採否 | ツール・指標 | 基準（正本） |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | フォーマット | 採用 | Prettier（アプリと `.github/`）、`cargo fmt --check` | 差分が無い（Prettier 設定、`rustfmt` 既定、Makefile、Tests ワークフロー） |
-| 2 | Lint（型チェック・ビルドを含む） | 採用 | ESLint、`tsc --noEmit`、`cargo clippy --workspace --all-targets`、フロントエンドのビルド（`vite build`） | ESLint の警告・エラーが 0 件、型検査が通る、clippy の警告が 0 件（`-D warnings`）、ビルドが通る（ESLint 設定、`tsconfig.json`、Makefile） |
+| 2 | Lint（型チェック・ビルドを含む） | 採用 | ESLint、`tsc --noEmit`、`cargo check --workspace --all-targets`、`cargo clippy --workspace --all-targets`、`cargo doc --workspace --no-deps`、フロントエンドのビルド（`vite build`） | ESLint の警告・エラーが 0 件、型検査が通る、`cargo check` が通る、clippy の警告が 0 件（`-D warnings`）、`cargo doc` の警告が 0 件（`RUSTDOCFLAGS="-D warnings"`）、ビルドが通る（ESLint 設定、`tsconfig.json`、Makefile） |
 | 3 | ユニットテスト | 採用 | `cargo test`（`proptest` を含む）、Vitest の `unit` プロジェクト（fast-check を含む）、Vitest カバレッジ（v8） | すべて成功する。Windows / macOS / Linux のいずれでも成功する。TypeScript の対象ファイルの**分岐カバレッジ**が閾値以上（`vitest.config.ts` の `coverage.thresholds`）。Rust のカバレッジ指標は設けない |
-| 4 | インテグレーションテスト | 採用 | `cargo test` の結合テスト（実 SQLite・CLI バイナリ・`.xlsx` の展開）、Vitest の `integration` プロジェクト（コンポーネント・`commands/`） | すべて成功する（Vitest 設定、各クレートの `tests/`） |
-| 5 | シナリオテスト | 採用 | Playwright（Vite + Tauri IPC モック）、配布物の検証 | E2E の全シナリオが成功する。配布物の検証は Windows / macOS / Linux で成功する（Playwright 設定、Tests ワークフロー）。E2E はカバレッジに含めない |
-| 6 | ミューテーションテスト | TypeScript のみ採用 | Stryker（Vitest ランナー） | **変異スコア**が `break` 閾値以上（`stryker.config.json` の `thresholds`）。Rust は対象外 |
-| 7 | セキュリティ検証 | 対象外 | — | — |
+| 4 | インテグレーションテスト | 採用 | `cargo test` の結合テスト（実 SQLite・Tauri コマンド登録と IPC 契約・CLI バイナリ・`.xlsx` の展開）、Vitest の `integration` プロジェクト（`src/commands/` の呼び出し契約・コンポーネント） | すべて成功する（Vitest 設定、各クレートの `tests/`） |
+| 5 | シナリオテスト | 採用 | Playwright（Vite + Tauri IPC モック）、配布物の検証 | 要件定義を満たす E2E の全シナリオが成功する。配布物の検証は Windows / macOS / Linux で成功する（Playwright 設定、Tests ワークフロー）。E2E はカバレッジに含めない |
+| 6 | ミューテーションテスト | 採用 | `cargo-mutants`（Rust）、Stryker（Vitest ランナー、TypeScript） | `cargo-mutants` で対象モジュールの未検出変異体（missed）が 0 件（対象・除外は `src/.cargo/mutants.toml`）、Stryker の**変異スコア**が `break` 閾値以上（`stryker.config.json` の `thresholds`） |
+| 7 | セキュリティ検証 | 採用（依存監査） | `cargo audit`、`pnpm audit --audit-level=high` | `cargo audit` で未対処の脆弱性が 0 件（例外管理は `src/.cargo/audit.toml`）、`pnpm audit` で `high` 以上の未対処脆弱性が 0 件（Makefile、Tests ワークフロー）。Sanitizer は対象外 |
 
-**対象外とした種類と理由**
+**対象外とした項目と理由**
 
-- **Rust のカバレッジ指標**: 確定算出の境界は `proptest` と境界値テスト、保存・移行・CLI は実 SQLite の結合テストで、指標に頼らずケースを仕様の表から導く。測定のための追加ツールを入れる効果が、個人開発の保守負荷に見合わない
-- **Rust のミューテーションテスト**: 純粋ロジックの強度は TypeScript 側で Stryker にかけ、Rust の算出規則は `proptest` と数式の完全一致アサーションで固定する。Rust 向けの変異ツールは実行時間が長く、品質ゲートの所要時間を大きく延ばすため採用しない
-- **セキュリティ検証（静的解析・依存ライブラリの脆弱性監査・Sanitizer）**: 現在の品質ゲートに含めない。業務データを外部へ送る経路を持たない（[不変条件](architecture.md#不変条件境界)）こと、外部 Actions をコミット SHA に固定し CI の権限を `contents: read` に限定することで、当面の脅威を抑える。Rust の静的解析は clippy に含まれる。導入する場合は新しいゲートとして設定を決めてから追加する
+- **Rust のカバレッジ指標**: 確定算出の境界は `proptest` と境界値テスト、保存・移行・CLI は実 SQLite の結合テスト、さらにテスト強度は `cargo-mutants` で検証するため、別途カバレッジ計測ツールを導入しない
+- **Sanitizer（セキュリティ検証のうち）**: Rust の所有権・境界チェックでメモリ安全性を担保しており、アプリケーションコードで `unsafe` を使わないため対象外とする。Rust の静的解析は clippy に含まれ、外部 Actions のコミット SHA 固定と CI 権限の `contents: read` 限定を併せて維持する
 
-- **変異テストの対象は純粋ロジックに絞る。** Fluent UI コンポーネントは、カバレッジ計測の対象には含めるが変異対象からは外す。レイアウトや書式を変異させても意味のある生存変異体にならないため。Excel 数式は完全一致アサーションで別途守る
+- **変異テストの対象は純粋ロジックと業務検証に絞る。** TypeScript では Fluent UI コンポーネントをカバレッジ計測には含めるが変異対象から外し、Rust では `fp-studio-core` を中心に `src/.cargo/mutants.toml` で対象を絞る。レイアウトや書式・Tauri プラグイン結線を変異させても意味のある生存変異体にならないため。Excel 数式は完全一致アサーションで別途守る
 - **カバレッジと変異スコアは 100% を目指すが、無理に追わない。** 閾値は下限であり目標ではない。ただし到達のためにテストが無意味に複雑になる、またはコストに見合わない場合は追わず、理由を PR 本文に残す
 - **基準を下回ったらレポートから補う。** カバレッジレポートで未カバーの分岐を、変異レポートで生存変異体を特定し、境界値テスト（閾値ちょうどとその両側）や条件分岐テスト（各分岐の真偽）を足して補強する。閾値を下げて通すことはしない
 - **算出規則の 3 箇所同期を削らない。** Rust の算出・TypeScript のプレビュー・Excel 数式の完全一致アサーションは、規則を変えるときに同じ PR で直す（[ADR-005](architecture.md#adr-005-excel-出力は値ではなく数式で書き出す)、[ADR-015](architecture.md#adr-015-確定算出の正本を-rust-コアに置き入力中プレビュー用の-typescript-算出をテストで同期する)）
@@ -154,9 +154,10 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 | ジョブ | 環境 | 検証内容 |
 | :--- | :--- | :--- |
 | format / lint / typecheck / pbt | Ubuntu 24.04 | Prettier・`cargo fmt`、ESLint、型検査、TypeScript の PBT |
-| rust（clippy・test） | Ubuntu 24.04 / Windows 2025 / macOS 15 | `cargo clippy` と `cargo test --workspace`（実 SQLite の結合テスト・`proptest` を含む） |
+| rust（check・clippy・doc・test） | Ubuntu 24.04 / Windows 2025 / macOS 15 | `cargo check`・`cargo clippy`・`cargo doc` と `cargo test --workspace`（実 SQLite・IPC 契約の結合テスト・`proptest` を含む） |
 | unit | Ubuntu 24.04 / Windows 2025 / macOS 15 | Vitest の全単体・結合テストとカバレッジ（PBT を含む） |
-| mutation | Ubuntu 24.04 | TypeScript の純粋ロジックの変異テスト |
+| mutation（ts / rust） | Ubuntu 24.04 | Stryker（TypeScript）と `cargo-mutants`（Rust）による変異テスト |
+| security | Ubuntu 24.04 | `cargo audit` と `pnpm audit` による依存ライブラリの既知脆弱性監査 |
 | e2e | Ubuntu 24.04 | Vite + Tauri IPC モックでの Playwright |
 | package | Windows 2025 / macOS 15 / Ubuntu 24.04 | `tauri build` と、配布物に同梱された CLI の検証（Linux はディスプレイなしの環境で実行） |
 
@@ -204,12 +205,11 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 | 設定の解析 | 壊れた JSON・欠損キー・型違いのときに既定値へフォールバックし、パニックしないこと。デフォルト生産性の欠損・非数は組み込みの既定値で補い、数値として保存済みの値を優先すること | — |
 | パス解決 | 期待値を `PathBuf::join` / `path.join()` で組み立てて比較する。区切り文字を直書きすると Windows で落ちる。Linux の格納先が `XDG_CONFIG_HOME` を基準にすること | — |
 | CLI | 引数解析（ヘルプと値の区別、必須・任意オプション）、成功時の JSON、失敗時の標準エラーの JSON と終了コード、GUI のデータ格納先との共有 | 実際の GUI ウィンドウとの同時実行は自動検証しない |
-| Tauri IPC の契約 | フロントエンドの `commands/` が呼ぶコマンド名・引数・戻り値の型と、Rust の `commands/` の入出力の JSON 形（キャメルケース）が一致すること。Rust 側は JSON 形を単体テストで固定し、フロントエンド側は型と IPC モックで固定する | **片方だけの変更で食い違っても、モックの E2E は通る。** 実 IPC 経由の自動検証は無いため、実機での起動確認と PR レビューで照合する |
+| Tauri IPC の契約とコマンド登録 | 結合テストで検証する。Rust 側で業務用の全コマンドが定義・登録されていることと入出力の JSON 形（キャメルケース）を検証し、フロントエンド側で `src/commands/` が定義済みのコマンド名・引数・戻り値契約どおりに呼び出すことを検証する。WebView から呼べる範囲は Capabilities で限定する | 実際の OS WebView を通した IPC 往復は結合テストの範囲外のため、受け入れテスト（macOS / Windows の実機確認）で確かめる |
 | フォームのフック | プレビューが出る条件と出ない条件、送信可否の判定、編集モードの開始・キャンセル・リセットで状態が戻ること、現在値と同じ生産性を保存できないこと | フック単体の検証であり、画面との結線は保証しない |
-| 機能入力フォーム（コンポーネント） | モードによる見出しの切り替え、プレビューの有無による表示、処理中と送信可否によるボタンの無効化、編集モード中は折りたたまれないこと | jsdom 上の検証であり、実際の WebView での表示は E2E と人手確認の範囲 |
-| 設定ビュー・アップデート通知カード（コンポーネント） | デフォルト生産性の入力と保存の可否、処理中の無効化、難易度ルールと重みを編集する入力欄が無いこと。アップデート状態ごとのボタンの表示と操作可否、更新先のバージョンと状態を表示し、リリースノート本文を表示しないこと | jsdom 上の検証であり、実際の WebView での表示は E2E と人手確認の範囲 |
-| コマンド登録と権限 | 業務用の全コマンドが明示登録され、WebView から呼べる範囲が Capabilities で限定されていること | 構造とレビューで担保する。登録漏れは E2E のモックでは検出できず、実機での起動確認で確かめる |
-| 単一起動 | 二重起動が抑止され、起動済みウィンドウが前面に復元されること。判定はデータ格納先ごとではなくアプリ単位 | 自動検証しない。macOS / Windows の実機で人が確認する |
-| WebView の描画差 | WKWebView と WebView2 で余白・文字・ダイアログ・表が崩れないこと | **自動検証しない。** リリース前に macOS / Windows の実機で人が確認する。Linux の WebKitGTK は動作すれば十分とし、確認を必須としない |
-| E2E | 起動 → プロジェクト作成 → 機能登録 → 集計表示までの画面操作。初回起動時に設定画面と新規プロジェクトへ初期値が反映されること。デフォルト生産性の変更が以後に新規作成するプロジェクトにだけ効くこと。複製・編集・削除・備考の表示 | **Rust と実 SQLite を通らない。** 永続化・移行・Excel 出力・CLI は `cargo test` が担う。実際の Tauri ウィンドウの通し動作は自動検証していない |
+| 機能入力フォーム（コンポーネント） | モードによる見出しの切り替え、プレビューの有無による表示、処理中と送信可否によるボタンの無効化、編集モード中は折りたたまれないこと | jsdom 上の検証であり、実際の WebView での表示は E2E と受け入れテストの範囲 |
+| 設定ビュー・アップデート通知カード（コンポーネント） | デフォルト生産性の入力と保存の可否、処理中の無効化、難易度ルールと重みを編集する入力欄が無いこと。アップデート状態ごとのボタンの表示と操作可否、更新先のバージョンと状態を表示し、リリースノート本文を表示しないこと | jsdom 上の検証であり、実際の WebView での表示は E2E と受け入れテストの範囲 |
+| 単一起動 | 二重起動が抑止され、起動済みウィンドウが前面に復元されること。判定はデータ格納先ごとではなくアプリ単位 | 結合テストの実装コストが高いため受け入れテストへ委譲し、macOS / Windows の実機で人が確認する |
+| WebView の描画差・日本語 IME | WKWebView と WebView2 で余白・文字・ダイアログ・表が崩れないこと、日本語 IME の変換・確定が正常に動くこと | 結合テストの実装コストが高いため受け入れテストへ委譲し、リリース前に macOS / Windows の実機で人が確認する。Linux の WebKitGTK は動作すれば十分とし、確認を必須としない |
+| E2E（シナリオ） | 起動 → プロジェクト作成 → 機能登録 → 集計表示までの画面操作。初回起動時に設定画面と新規プロジェクトへ初期値が反映されること。デフォルト生産性の変更が以後に新規作成するプロジェクトにだけ効くこと。複製・編集・削除・備考の表示 | 要件定義を満たす業務シナリオの確認に専念し、Rust と実 SQLite を通らない。永続化・移行・Excel 出力・CLI・IPC 契約は結合テスト（`cargo test`・Vitest）が担う |
 | 自動更新の実配信 | リリース時の draft 検証と実機確認。`latest.json` の `url` と署名が成果物と一致すること | GitHub Releases を介した実際のダウンロード〜署名検証〜再起動適用（および macOS での更新検知〜リリースページ表示）は自動テストの範囲外。macOS は未署名のため自動インストールせず手動ダウンロード案内とする（[ADR-009](architecture.md#adr-009-リリースを-github-actions-で行い当面はコード署名しない)、[ADR-016](architecture.md#adr-016-自動アップデートを-tauri-plugin-updater-と-github-releaseslatestjsonへ移行する)）。デバッグビルドでは自動確認を行わないため、確認はリリースビルドで行う |
