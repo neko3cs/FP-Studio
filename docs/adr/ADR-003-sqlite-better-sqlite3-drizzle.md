@@ -1,6 +1,6 @@
 # ADR-003: 永続化は SQLite（better-sqlite3 + Drizzle ORM）
 
-> [ADR-014](ADR-014-rusqlite-and-rust-xlsxwriter.md) により `rusqlite`（`bundled`）へ移行。
+> [ADR-013](ADR-013-rusqlite-and-rust-xlsxwriter.md) により `rusqlite`（`bundled`）へ移行。
 
 ## ステータス（Status）
 

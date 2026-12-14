@@ -66,7 +66,7 @@ flowchart TB
 | 永続化・設定解析 | `crates/fp-studio-core/src/repositories/` | SQL と設定 JSON の解析・フォールバックをここに閉じる。業務上の判断をしない |
 | DB 接続・スキーマ移行・変更検知 | `crates/fp-studio-core/src/database/` | 接続初期化（WAL・外部キー）、バックアップ付き移行、書き込みトランザクション制御、`PRAGMA data_version` 監視を担う |
 | 難易度・FP の算出と集計 | `crates/fp-studio-core/src/domain/` | どの層にも依存しない純粋な算出ロジック。確定値の唯一の正 |
-| Excel ブックの生成 | `crates/fp-studio-core/src/export/` | `domain/` と同じ規則を Excel 数式として書き出す、意図的な複製（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-014](adr/ADR-014-rusqlite-and-rust-xlsxwriter.md)）。ファイルの保存先ダイアログを知らない |
+| Excel ブックの生成 | `crates/fp-studio-core/src/export/` | `domain/` と同じ規則を Excel 数式として書き出す、意図的な複製（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-013](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md)）。ファイルの保存先ダイアログを知らない |
 | 自動更新の状態管理 | `crates/fp-studio-core/src/update/` と `src-tauri/` | アップデート状態を 1 箇所で保持し、変化のたびにウィンドウへ通知する。デバッグビルド（`cfg!(debug_assertions)`）では起動時の自動確認を抑止する。業務データに触れない |
 
 ### フロントエンド（`src/src/`）の責務分担
@@ -80,7 +80,7 @@ flowchart TB
 | 想定外の例外 | 描画中の想定外の例外は `RendererErrorBoundary` が受け止め、画面全体が白くなる代わりに再読み込みできる表示へ切り替える |
 
 - **プロジェクトと機能に対する操作の実行は、単一の窓口（`runAction`）を通す。** 処理中フラグを立てる、直前のエラー表示を消す、例外を捕捉してメッセージへ変換する、処理中フラグを下ろす、の 4 つをここに集約する。個々の操作で try/catch を書かない（利用者から見た動作は [処理中の操作可否とエラー表示](#処理中の操作可否とエラー表示)）。アップデートの確認・インストールと起動時の初期読み込みは、この窓口を通らない。アップデートの結果はアップデート状態として通知カードへ、初期読み込みの失敗はメッセージバーへ出す
-- **入力中のプレビューは `src/domain/fp.ts` で即時算出し、保存時の確定は `fp-studio-core` で算出する。** 両者とも設定に保持された規則・重みを渡し、境界値・プロパティベーステストで結果の一致を担保する（[ADR-015](adr/ADR-015-rust-core-and-ts-preview-sync.md)）
+- **入力中のプレビューは `src/domain/fp.ts` で即時算出し、保存時の確定は `fp-studio-core` で算出する。** 両者とも設定に保持された規則・重みを渡し、境界値・プロパティベーステストで結果の一致を担保する（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)）
 
 ### 機能一覧
 
@@ -659,7 +659,7 @@ CLI は GUI と同じデータを使う。操作にはプロジェクト ID と�
 
 | 項目 | 内容 |
 | :--- | :--- |
-| 連携先 | GitHub Releases の更新マニフェスト `latest.json`（[ADR-016](adr/ADR-016-tauri-plugin-updater-github-releases.md)） |
+| 連携先 | GitHub Releases の更新マニフェスト `latest.json`（[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)） |
 | 対応 OS | Windows と Linux（AppImage の GUI はベストエフォート配布）で自動ダウンロード・再起動適用まで行う。macOS は配布物が未署名のため自動ダウンロードせず、新バージョン検出時に手動ダウンロード案内を表示し、既定ブラウザで GitHub Releases ページを開く（[ADR-009](adr/ADR-009-github-actions-release-unsigned.md)） |
 | 更新の検証 | 更新パッケージはリリース時に付けた署名で検証し、検証に失敗した更新は適用しない |
 | 確認の契機 | リリース版の起動時だけ自動で確認する。開発用ビルド（デバッグビルド）では確認しない |

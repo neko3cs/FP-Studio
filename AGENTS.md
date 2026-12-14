@@ -5,7 +5,7 @@
 - `docs/architecture.md` — **Read this every session.** Technology choices, responsibilities and dependency direction, invariants, persistence and migration, and the ADR log (append-only).
 - `docs/tests.md` — **Read this every session.** Test scope, test levels and tools, test environments and external boundaries, quality gates and CI design, exit criteria, and key risks and verification limits.
 - `docs/requirements.md` / `docs/specification.md` — Why the product exists and what it must do. Read when a change touches scope, business rules, screens, state transitions, the data model, or input/output formats.
-- There is no detailed-design document (ADR-010). When you need the current module/class structure or call flow, read the code and explain it from there; do not add such snapshots to the docs.
+- There is no detailed-design document. When you need the current module/class structure or call flow, read the code and explain it from there; do not add such snapshots to the docs.
 - `src/README.md` — Developer-facing build and test instructions.
 
 When a design document and the code disagree, **the document is authoritative** — treat the mismatch as a code defect (users verify behavior against the docs, not the code).
@@ -17,7 +17,7 @@ When a design document and the code disagree, **the document is authoritative** 
 - IFPUG standard difficulty rules and weight tables are **read-only**. Do not re-add UI for editing them — that UI existed once and was deliberately reverted in Issue #1 (see ADR-007).
 - VAF (Value Adjustment Factor) is **intentionally excluded**. The tool counts UFP only. Do not add VAF calculation without an explicit user request (see ADR-002).
 - All business data stays **local** (SQLite). No cloud sync. The update feed is the only outbound network call, and it never carries user data (see ADR-006).
-- `analyze_function_point` in `src/crates/fp-studio-core/src/domain/fp.rs` is the **source of truth** for saved difficulty/FP. The form preview (`src/src/domain/fp.ts`) and the Excel export's formulas are deliberate duplicates — change all three together (see ADR-005, ADR-015).
+- `analyze_function_point` in `src/crates/fp-studio-core/src/domain/fp.rs` is the **source of truth** for saved difficulty/FP. The form preview (`src/src/domain/fp.ts`) and the Excel export's formulas are deliberate duplicates — change all three together (see ADR-005, ADR-014).
 
 ## Commands
 
@@ -55,7 +55,7 @@ CI design is documented in `docs/tests.md` under 「CI での実行」.
 
 ## Releasing
 
-Releases are run by `.github/workflows/release.yml` on a `release-*` tag push. Rationale and the unsigned-build trade-offs are in ADR-009 and ADR-016.
+Releases are run by `.github/workflows/release.yml` on a `release-*` tag push. Rationale and the unsigned-build trade-offs are in ADR-009 and ADR-015.
 
 **One-time setup before the first Tauri release** (the workflow refuses to run without it): generate an updater key pair with `pnpm tauri signer generate -w <path outside the repository>`, put the public key in `plugins.updater.pubkey` of `src/src-tauri/tauri.conf.json`, and store the private key and its password in the `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` repository secrets. Never commit the private key. Losing it means installed apps can no longer be updated.
 
