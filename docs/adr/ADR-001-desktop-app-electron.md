@@ -1,6 +1,6 @@
 # ADR-001: デスクトップアプリ（Electron）を選ぶ
 
-> [ADR-013](ADR-013-tauri-v2-three-crates.md) により Tauri v2 へ移行。
+> [ADR-012](ADR-012-tauri-v2-three-crates.md) により Tauri v2 へ移行。
 
 ## ステータス（Status）
 

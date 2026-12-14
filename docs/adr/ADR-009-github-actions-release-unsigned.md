@@ -1,6 +1,6 @@
 # ADR-009: リリースを GitHub Actions で行い、当面はコード署名しない
 
-> [ADR-016](ADR-016-tauri-plugin-updater-github-releases.md) により成果物と更新情報の生成を Tauri CLI へ移行（OS コード署名をしない方針と draft 運用は継続）。
+> [ADR-015](ADR-015-tauri-plugin-updater-github-releases.md) により成果物と更新情報の生成を Tauri CLI へ移行（OS コード署名をしない方針と draft 運用は継続）。
 
 ## ステータス（Status）
 

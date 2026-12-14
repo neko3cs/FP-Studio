@@ -1,6 +1,6 @@
-# ADR-012: CLI の起動を各 OS 向けのネイティブランチャーに任せる
+# ADR-011: CLI の起動を各 OS 向けのネイティブランチャーに任せる
 
-> [ADR-013](ADR-013-tauri-v2-three-crates.md) により単体 Rust バイナリ `fp-studio-cli` へ置き換え。
+> [ADR-012](ADR-012-tauri-v2-three-crates.md) により単体 Rust バイナリ `fp-studio-cli` へ置き換え。
 
 ## ステータス（Status）
 
@@ -8,7 +8,7 @@ Deprecated
 
 ## 意思決定内容（Decision）
 
-[ADR-011](ADR-011-cli-gui-shared-sqlite-data-version.md) で定めた CLI の起動経路に、OS ごとのネイティブランチャーを使う。ランチャーは Rust の標準ライブラリだけで作り、Electron の配布物と同じ OS・CPU アーキテクチャ向けにビルドする。ランチャーは同梱の実行環境と CLI エントリーポイントを、自身がインストールされた場所を基準に解決する。子プロセスをシェル経由で起動せず、同梱 Electron を `ELECTRON_RUN_AS_NODE` モードで実行する。業務処理とデータアクセスは既存の Electron 向けサービス層が受け持つ。
+[ADR-010](ADR-010-cli-gui-shared-sqlite-data-version.md) で定めた CLI の起動経路に、OS ごとのネイティブランチャーを使う。ランチャーは Rust の標準ライブラリだけで作り、Electron の配布物と同じ OS・CPU アーキテクチャ向けにビルドする。ランチャーは同梱の実行環境と CLI エントリーポイントを、自身がインストールされた場所を基準に解決する。子プロセスをシェル経由で起動せず、同梱 Electron を `ELECTRON_RUN_AS_NODE` モードで実行する。業務処理とデータアクセスは既存の Electron 向けサービス層が受け持つ。
 
 Windows のランチャーはコンソールサブシステムでビルドし、子プロセスの終了を待って結果を呼び出し元へ返す。macOS と Linux では、ランチャーのプロセスを同梱 Electron に置き換え、標準ストリームとシグナルの扱いを引き継ぐ。GUI と CLI が独立して起動しても、同じ保存先の整合性は SQLite のトランザクションで守る。
 

@@ -1,6 +1,6 @@
 # ADR-006: 自動アップデートを electron-updater と GitHub Releases で行う
 
-> [ADR-016](ADR-016-tauri-plugin-updater-github-releases.md) により `tauri-plugin-updater` へ移行。
+> [ADR-015](ADR-015-tauri-plugin-updater-github-releases.md) により `tauri-plugin-updater` へ移行。
 
 ## ステータス（Status）
 

@@ -4,7 +4,7 @@
 
 受け入れ基準と非機能目標は [requirements.md](requirements.md)、業務ルールと期待動作は [specification.md](specification.md)、構造上の制約と設計理由は [architecture.md](architecture.md) に書く。**テストケースそのものは文書化しない。** 個別のケースと手順はテストコードを正とする。受入テストは利用者が考えて実施するため、本テスト計画の範囲外とする。実行コマンドは [AGENTS.md](../AGENTS.md#commands)、実装後のローカル品質ゲートの実行手順は [AGENTS.md](../AGENTS.md#local-quality-gate) に従う。
 
-検証の役割分担は次の 2 本立てとする（[ADR-013](adr/ADR-013-tauri-v2-three-crates.md)）。
+検証の役割分担は次の 2 本立てとする（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)）。
 
 - **Rust 側（`fp-studio-core` / `fp-studio-cli` / `src-tauri`）**: 実 SQLite・実ファイルに対する検証と、Tauri コマンドの定義・IPC 契約のモジュール間結合テストを `cargo test` が担う。DB 層・スキーマ移行・CLI の実行検証もここで行う
 - **フロントエンド側（`src/src/`）**: Vitest が単体・モジュール間結合（コンポーネント・IPC 呼び出し契約）を検証し、Playwright が Tauri IPC モック上で業務シナリオ（`docs/scenarios/`）に沿ったシステムテストを検証する。macOS の WKWebView は WebDriver に対応していないため、実際の Tauri ウィンドウを自動操作するテストは持たず、実機固有の観点は自動検証の範囲外（[重点リスクと検証限界](#重点リスクと検証限界)）とする
@@ -29,8 +29,8 @@
 | 実際の Tauri ウィンドウ・WebView の描画（WKWebView / WebView2）、単一起動、保存ダイアログ、日本語 IME | 自動検証の対象外（macOS WKWebView の WebDriver 非対応・実装コストの制約） | 範囲外（[重点リスクと検証限界](#重点リスクと検証限界)） |
 | 自動更新の実配信、`latest.json` と署名の整合、OS 実機でのインストール | 自動検証の対象外（リリース時の draft 確認手順は [AGENTS.md](../AGENTS.md#releasing) を参照） | 範囲外（[重点リスクと検証限界](#重点リスクと検証限界)） |
 
-- **DB 層は実 SQLite で検証する。** `rusqlite`（`bundled`）は `cargo test` と同じ実行環境で動くため、ネイティブ ABI の制約なく実 DB に対してテストできる（[ADR-014](adr/ADR-014-rusqlite-and-rust-xlsxwriter.md)）。データ格納先は `tempfile` の一時ディレクトリに差し替え、利用者のデータに触れない
-- **システムテストと単体・モジュール間結合テストの役割を分ける。** Playwright は Vite の開発サーバー上で `@tauri-apps/api` の呼び出しをモックに置き換え、業務シナリオ（`docs/scenarios/`）と受け入れ基準が画面上で満たされることを検証する。各処理とコマンド契約が正しく動くことは単体テスト・モジュール間結合テスト（`cargo test`・Vitest）で検証し、実機固有の観点（単一起動・WebView 描画差・日本語 IME）は自動検証の範囲外として限界を明記する（[ADR-013](adr/ADR-013-tauri-v2-three-crates.md)）
+- **DB 層は実 SQLite で検証する。** `rusqlite`（`bundled`）は `cargo test` と同じ実行環境で動くため、ネイティブ ABI の制約なく実 DB に対してテストできる（[ADR-013](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md)）。データ格納先は `tempfile` の一時ディレクトリに差し替え、利用者のデータに触れない
+- **システムテストと単体・モジュール間結合テストの役割を分ける。** Playwright は Vite の開発サーバー上で `@tauri-apps/api` の呼び出しをモックに置き換え、業務シナリオ（`docs/scenarios/`）と受け入れ基準が画面上で満たされることを検証する。各処理とコマンド契約が正しく動くことは単体テスト・モジュール間結合テスト（`cargo test`・Vitest）で検証し、実機固有の観点（単一起動・WebView 描画差・日本語 IME）は自動検証の範囲外として限界を明記する（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)）
 - カバレッジと変異テストの対象ファイルは設定ファイル（`vitest.config.ts` の `coverage.include`、`stryker.config.json` の `mutate`、`src/.cargo/mutants.toml`）を正とする。新しいモジュールを足したら、対象に含めるかを同じ PR で判断する
 
 ## テストレベルと使用ツール
@@ -71,7 +71,7 @@
 
 - **PBT はカバレッジの穴埋めに使わない。** 人がレビューすべき重要な仕様（不変条件・境界条件・対称性・全入力域での単調性など）を、性質として明示するために書く。例示ベースの単体テストで足りる振る舞いを PBT に置き換えない
 - **仕様の粒度に応じてテストレベルを選ぶ。** 純粋な算出規則の性質は単体テストレベル、複数の操作を通した状態の一貫性はシステムテスト（操作列）レベルで表現する
-- **Rust と TypeScript の両方に置く。** 確定算出（`fp-studio-core`）とプレビュー算出（`src/domain/fp.ts`）は同じ規則の複製であるため、どちらも同じ境界値と性質で検証し、食い違いを検出する（[ADR-015](adr/ADR-015-rust-core-and-ts-preview-sync.md)）
+- **Rust と TypeScript の両方に置く。** 確定算出（`fp-studio-core`）とプレビュー算出（`src/domain/fp.ts`）は同じ規則の複製であるため、どちらも同じ境界値と性質で検証し、食い違いを検出する（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)）
 - **専用のファイル名パターンとスクリプトで単独実行できるようにする。** TypeScript の PBT は `*.pbt.test.ts` に分け、`pnpm test:pbt` で実行する。通常の `pnpm test` にも含まれる。Rust の PBT は `cargo test` に含まれる
 
 ### 非機能要件の検証
@@ -141,7 +141,7 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 - **変異テストの対象は純粋ロジックと業務検証に絞る。** TypeScript では Fluent UI コンポーネントをカバレッジ計測には含めるが変異対象から外し、Rust では `fp-studio-core` を中心に `src/.cargo/mutants.toml` で対象を絞る。レイアウトや書式・Tauri プラグイン結線を変異させても意味のある生存変異体にならないため。Excel 数式は完全一致アサーションで別途守る
 - **カバレッジと変異スコアは 100% を目指すが、無理に追わない。** 閾値は下限であり目標ではない。ただし到達のためにテストが無意味に複雑になる、またはコストに見合わない場合は追わず、理由を PR 本文に残す
 - **基準を下回ったらレポートから補う。** カバレッジレポートで未カバーの分岐を、変異レポートで生存変異体を特定し、境界値テスト（閾値ちょうどとその両側）や条件分岐テスト（各分岐の真偽）を足して補強する。閾値を下げて通すことはしない
-- **算出規則の 3 箇所同期を削らない。** Rust の算出・TypeScript のプレビュー・Excel 数式の完全一致アサーションは、規則を変えるときに同じ PR で直す（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-015](adr/ADR-015-rust-core-and-ts-preview-sync.md)）
+- **算出規則の 3 箇所同期を削らない。** Rust の算出・TypeScript のプレビュー・Excel 数式の完全一致アサーションは、規則を変えるときに同じ PR で直す（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)）
 
 ### CI での実行
 
@@ -204,4 +204,4 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 | WebView の描画差・日本語 IME | WKWebView と WebView2 で余白・文字・ダイアログ・表が崩れないこと、日本語 IME の変換・確定が正常に動くこと | macOS WKWebView の WebDriver 非対応と実装コストのため自動テストの範囲外。Linux の WebKitGTK は動作すれば十分とし確認を必須としない |
 | システムテスト（Playwright） | 業務シナリオ（`docs/scenarios/`）に沿った起動 → プロジェクト作成 → 機能登録 → 集計表示までの画面操作。初回起動時の初期値反映、デフォルト生産性変更の新規案件のみへの適用、複製・編集・削除・備考の表示 | 業務シナリオの充足確認に専念し、Rust と実 SQLite を通らない。永続化・移行・Excel 出力・CLI・IPC 契約はモジュール間結合テスト（`cargo test`・Vitest）が担う |
 | Agent Skill による CLI 利用 | 同梱 CLI の動作と引数・JSON・終了コード・データ分離自体は `cargo test` と配布物検証で確認する | リポジトリ未取得環境でのスキル単体導入と AI エージェントの実操作判断（試算と保存の区別、対象特定、Excel 出力の抑止）は自動テストの範囲外 |
-| 自動更新の実配信 | 状態遷移とエラー再確認はトレイト差し替えの単体テストで検証する。`latest.json` と署名の整合は draft リリース時に確認する | GitHub Releases を介した実際のダウンロード〜署名検証〜再起動適用（および macOS での更新検知〜リリースページ表示）は自動テストの範囲外。macOS は未署名のため自動インストールせず手動ダウンロード案内とする（[ADR-009](adr/ADR-009-github-actions-release-unsigned.md)、[ADR-016](adr/ADR-016-tauri-plugin-updater-github-releases.md)）。デバッグビルドでは自動確認を行わないため、確認はリリースビルドで行う |
+| 自動更新の実配信 | 状態遷移とエラー再確認はトレイト差し替えの単体テストで検証する。`latest.json` と署名の整合は draft リリース時に確認する | GitHub Releases を介した実際のダウンロード〜署名検証〜再起動適用（および macOS での更新検知〜リリースページ表示）は自動テストの範囲外。macOS は未署名のため自動インストールせず手動ダウンロード案内とする（[ADR-009](adr/ADR-009-github-actions-release-unsigned.md)、[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)）。デバッグビルドでは自動確認を行わないため、確認はリリースビルドで行う |

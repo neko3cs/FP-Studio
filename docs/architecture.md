@@ -10,26 +10,25 @@
 
 | 番号 | タイトル | ステータス | 決定の要約 |
 | :--- | :--- | :--- | :--- |
-| ADR-001 | [デスクトップアプリ（Electron）を選ぶ](adr/ADR-001-desktop-app-electron.md) | Deprecated | Electron + `electron-vite` でデスクトップアプリを構築する（ADR-013 で移行） |
+| ADR-001 | [デスクトップアプリ（Electron）を選ぶ](adr/ADR-001-desktop-app-electron.md) | Deprecated | Electron + `electron-vite` でデスクトップアプリを構築する（ADR-012 で移行） |
 | ADR-002 | [UFP のカウントに特化し、VAF を除外する](adr/ADR-002-ufp-only-exclude-vaf.md) | Accepted | 補正係数（VAF）を扱わず、合計は UFP のみとする |
-| ADR-003 | [永続化は SQLite（better-sqlite3 + Drizzle ORM）](adr/ADR-003-sqlite-better-sqlite3-drizzle.md) | Deprecated | ローカル SQLite を `better-sqlite3` + Drizzle ORM で扱う（ADR-014 で移行） |
+| ADR-003 | [永続化は SQLite（better-sqlite3 + Drizzle ORM）](adr/ADR-003-sqlite-better-sqlite3-drizzle.md) | Deprecated | ローカル SQLite を `better-sqlite3` + Drizzle ORM で扱う（ADR-013 で移行） |
 | ADR-004 | [UI に Fluent UI React Components を使う](adr/ADR-004-fluent-ui-react-components.md) | Accepted | 画面は React + `@fluentui/react-components` で構築する |
 | ADR-005 | [Excel 出力は値ではなく数式で書き出す](adr/ADR-005-excel-export-formulas.md) | Accepted | 難易度・FP・合計を Excel 数式で出力し、ルール表・重み表を同梱する |
-| ADR-006 | [自動アップデートを electron-updater と GitHub Releases で行う](adr/ADR-006-auto-update-electron-updater.md) | Deprecated | `electron-updater` と GitHub Releases で更新を配信する（ADR-016 で移行） |
+| ADR-006 | [自動アップデートを electron-updater と GitHub Releases で行う](adr/ADR-006-auto-update-electron-updater.md) | Deprecated | `electron-updater` と GitHub Releases で更新を配信する（ADR-015 で移行） |
 | ADR-007 | [難易度ルールと重み表を読み取り専用にする](adr/ADR-007-readonly-ifpug-rules-and-weights.md) | Accepted | 難易度ルールと重み表の編集 UI を持たず、設定画面は参照表示のみとする |
 | ADR-008 | [設計ドキュメントの図を draw.io から Mermaid へ移す](adr/ADR-008-diagrams-mermaid.md) | Accepted | 設計ドキュメントの図はすべて Markdown 内の Mermaid で記述する |
 | ADR-009 | [リリースを GitHub Actions で行い、当面はコード署名しない](adr/ADR-009-github-actions-release-unsigned.md) | Accepted | GitHub Actions で OS 別にパッケージングし draft リリースへ上げ、OS コード署名は当面行わない |
-| ADR-010 | [詳細設計書を廃止し、内部構造は必要時にコードから説明する](adr/ADR-010-abolish-detailed-design-doc.md) | ADRとして定めるべき事項ではないため除外予定 | ドキュメント体系に関する規定外レコード |
-| ADR-011 | [CLI と GUI は SQLite を共有し、コミット済みの変更を検知する](adr/ADR-011-cli-gui-shared-sqlite-data-version.md) | Accepted | CLI と GUI で同じ SQLite を共有し、`PRAGMA data_version` で他接続のコミットを検知する |
-| ADR-012 | [CLI の起動を各 OS 向けのネイティブランチャーに任せる](adr/ADR-012-cli-native-launcher.md) | Deprecated | Electron 同梱環境を起動する OS 別ネイティブランチャーを用いる（ADR-013 で移行） |
-| ADR-013 | [デスクトップ基盤を Electron から Tauri v2 へ移行し、Rust を 3 クレートに分離する](adr/ADR-013-tauri-v2-three-crates.md) | Accepted | Tauri v2 へ移行し、Rust 側を `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する |
-| ADR-014 | [永続化を rusqlite（bundled）に移行し、Excel 出力を rust_xlsxwriter に移す](adr/ADR-014-rusqlite-and-rust-xlsxwriter.md) | Accepted | SQLite アクセスを `rusqlite`（`bundled`）、Excel 出力を `rust_xlsxwriter` に移行する |
-| ADR-015 | [確定算出の正本を Rust コアに置き、入力中プレビュー用の TypeScript 算出をテストで同期する](adr/ADR-015-rust-core-and-ts-preview-sync.md) | Accepted | 確定算出の正本を `fp-studio-core` に置き、入力中プレビューの TypeScript 算出と Excel 数式をテストで同期する |
-| ADR-016 | [自動アップデートを tauri-plugin-updater と GitHub Releases（latest.json）へ移行する](adr/ADR-016-tauri-plugin-updater-github-releases.md) | Accepted | `tauri-plugin-updater` と Ed25519 署名付き `latest.json` で自動更新を行う |
+| ADR-010 | [CLI と GUI は SQLite を共有し、コミット済みの変更を検知する](adr/ADR-010-cli-gui-shared-sqlite-data-version.md) | Accepted | CLI と GUI で同じ SQLite を共有し、`PRAGMA data_version` で他接続のコミットを検知する |
+| ADR-011 | [CLI の起動を各 OS 向けのネイティブランチャーに任せる](adr/ADR-011-cli-native-launcher.md) | Deprecated | Electron 同梱環境を起動する OS 別ネイティブランチャーを用いる（ADR-012 で移行） |
+| ADR-012 | [デスクトップ基盤を Electron から Tauri v2 へ移行し、Rust を 3 クレートに分離する](adr/ADR-012-tauri-v2-three-crates.md) | Accepted | Tauri v2 へ移行し、Rust 側を `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する |
+| ADR-013 | [永続化を rusqlite（bundled）に移行し、Excel 出力を rust_xlsxwriter に移す](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md) | Accepted | SQLite アクセスを `rusqlite`（`bundled`）、Excel 出力を `rust_xlsxwriter` に移行する |
+| ADR-014 | [確定算出の正本を Rust コアに置き、入力中プレビュー用の TypeScript 算出をテストで同期する](adr/ADR-014-rust-core-and-ts-preview-sync.md) | Accepted | 確定算出の正本を `fp-studio-core` に置き、入力中プレビューの TypeScript 算出と Excel 数式をテストで同期する |
+| ADR-015 | [自動アップデートを tauri-plugin-updater と GitHub Releases（latest.json）へ移行する](adr/ADR-015-tauri-plugin-updater-github-releases.md) | Accepted | `tauri-plugin-updater` と Ed25519 署名付き `latest.json` で自動更新を行う |
 
 ## アーキテクチャスタイル・分割方針定義
 
-GUI は Tauri v2（OS 標準 WebView 上の React フロントエンド + Rust バックエンド）で構成し、CLI も同じローカルの SQLite ファイルを使う。Rust 側は Cargo ワークスペースで `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する（[ADR-013](adr/ADR-013-tauri-v2-three-crates.md)）。各クレート・フロントエンドの具体的なコンポーネント・モジュール構成と責務は [specification.md](specification.md#コンポーネントモジュール構成定義) を参照する。
+GUI は Tauri v2（OS 標準 WebView 上の React フロントエンド + Rust バックエンド）で構成し、CLI も同じローカルの SQLite ファイルを使う。Rust 側は Cargo ワークスペースで `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)）。各クレート・フロントエンドの具体的なコンポーネント・モジュール構成と責務は [specification.md](specification.md#コンポーネントモジュール構成定義) を参照する。
 
 ```mermaid
 flowchart TB
@@ -85,7 +84,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 
 **存在しないもの（意図的な不在）**
 
-- **業務データを送る外部 API 呼び出しは存在しない。** 唯一の外部通信は更新フィードへのバージョン確認とパッケージ取得（[ADR-016](adr/ADR-016-tauri-plugin-updater-github-releases.md)）
+- **業務データを送る外部 API 呼び出しは存在しない。** 唯一の外部通信は更新フィードへのバージョン確認とパッケージ取得（[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)）
 - **難易度ルール・重み表を編集する UI は存在しない。** 復活させないこと（[ADR-007](adr/ADR-007-readonly-ifpug-rules-and-weights.md)）
 - **VAF の計算は存在しない。** 合計は常に UFP（[ADR-002](adr/ADR-002-ufp-only-exclude-vaf.md)）
 - **ログイン・権限・マルチユーザーは存在しない。** アクターは単一
@@ -95,7 +94,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 **計算に関する不変条件**
 
 - **`fp-studio-core` の `analyze_function_point`（`domain/fp.rs`）が確定算出の唯一の正。** 保存値・集計・CLI の算出はすべてここを通す
-- **例外はフロントエンドの入力中プレビュー（`src/domain/fp.ts`）と Excel 出力の数式の 2 箇所のみで、どちらも意図的な複製。** 計算規則を変更するときは必ず 3 箇所すべてを同期させる（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-015](adr/ADR-015-rust-core-and-ts-preview-sync.md)）
+- **例外はフロントエンドの入力中プレビュー（`src/domain/fp.ts`）と Excel 出力の数式の 2 箇所のみで、どちらも意図的な複製。** 計算規則を変更するときは必ず 3 箇所すべてを同期させる（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)）
 - **DET は `<`、参照数は `<=` でバケット判定する。** `DifficultyRule.det` は `[中の開始値, 大の開始値]`、`reference` は `[小の上限, 中の上限]` と意味が違う。ここを揃えてしまうと境界値だけが静かにずれる
 - **合計 UFP と概算工数は永続化しない。** 常に機能エントリから導出する。DB に集計値を持たせない
 - **`difficulty` と `function_points` は入力値の変更に必ず追随する。** 入力を書き換えたのに派生値が古いまま、という状態を作らない
@@ -122,13 +121,13 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 
 | 区分 | 技術・製品 | バージョン / 制約 | 役割・選定理由 |
 | :--- | :--- | :--- | :--- |
-| デスクトップ基盤 | Tauri v2 | Rust Edition 2024、Cargo ワークスペース 3 クレート | OS 標準 WebView + Rust バックエンドで軽量配布と実 SQLite テスト・単体 CLI バイナリを両立（[ADR-013](adr/ADR-013-tauri-v2-three-crates.md)） |
-| フロントエンド | React + TypeScript + Vite | `src/package.json` で固定 | 画面描画・状態管理・入力中プレビュー算出（[ADR-015](adr/ADR-015-rust-core-and-ts-preview-sync.md)） |
+| デスクトップ基盤 | Tauri v2 | Rust Edition 2024、Cargo ワークスペース 3 クレート | OS 標準 WebView + Rust バックエンドで軽量配布と実 SQLite テスト・単体 CLI バイナリを両立（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)） |
+| フロントエンド | React + TypeScript + Vite | `src/package.json` で固定 | 画面描画・状態管理・入力中プレビュー算出（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)） |
 | UI コンポーネント | `@fluentui/react-components` | Fluent UI React v9 | 業務ツール向けの表・フォーム・ダイアログ品質とアクセシビリティ確保（[ADR-004](adr/ADR-004-fluent-ui-react-components.md)） |
-| データベース | SQLite（`rusqlite` `bundled`） | 静的リンク、スキーマ版数 `1.1.0` | オフライン完結・ネイティブ ABI 不一致の排除・実 SQLite 結合テスト（[ADR-014](adr/ADR-014-rusqlite-and-rust-xlsxwriter.md)） |
-| Excel 出力 | `rust_xlsxwriter` | Rust 完結 | Node ランタイム不要で GUI / CLI 双方から数式入り `.xlsx` を生成（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-014](adr/ADR-014-rusqlite-and-rust-xlsxwriter.md)） |
-| 自動更新 | `tauri-plugin-updater` + GitHub Releases | Ed25519 署名付き `latest.json` | 配布インフラ不要で更新検知・改ざん検証・再起動適用を実現（[ADR-016](adr/ADR-016-tauri-plugin-updater-github-releases.md)） |
-| 単一起動・外部リンク | `tauri-plugin-single-instance` / `tauri-plugin-opener` | Tauri v2 公式プラグイン | アプリ ID 単位の二重起動抑止と、既定ブラウザへの外部リンク委譲（[ADR-013](adr/ADR-013-tauri-v2-three-crates.md)） |
+| データベース | SQLite（`rusqlite` `bundled`） | 静的リンク、スキーマ版数 `1.1.0` | オフライン完結・ネイティブ ABI 不一致の排除・実 SQLite 結合テスト（[ADR-013](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md)） |
+| Excel 出力 | `rust_xlsxwriter` | Rust 完結 | Node ランタイム不要で GUI / CLI 双方から数式入り `.xlsx` を生成（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-013](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md)） |
+| 自動更新 | `tauri-plugin-updater` + GitHub Releases | Ed25519 署名付き `latest.json` | 配布インフラ不要で更新検知・改ざん検証・再起動適用を実現（[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)） |
+| 単一起動・外部リンク | `tauri-plugin-single-instance` / `tauri-plugin-opener` | Tauri v2 公式プラグイン | アプリ ID 単位の二重起動抑止と、既定ブラウザへの外部リンク委譲（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)） |
 
 ## 通信・データ・連携方式定義
 
@@ -140,8 +139,8 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 | DB 接続・アクセス | `rusqlite`（`bundled`）同期 API、WAL モード + 外部キー制約有効 | プロセスごとに接続を 1 本開き、終了時に閉じる。外部キー制約を有効にして `ON DELETE CASCADE` に削除を委ねる |
 | トランザクション・排他制御 | 書き込み・初期化は `BEGIN IMMEDIATE`、読み取りは読み取りトランザクション | 1 操作に伴う複数書き込み（プロジェクト複製、機能の追加・編集・削除と更新日時更新）は 1 トランザクションにまとめ、途中失敗時は全取り消しする。同期 API のためトランザクション内に非同期処理を挟まない |
 | 集計・設定解析 | アプリ側集計（`domain/`）、設定フォールバック解析（`repositories/` + `domain/`） | SQL の `SUM` を使わず `domain/` に集約する。設定の JSON 破損・欠損・型違いでも例外にせず既定値へフォールバックし、設定ビュー・算出・Excel 同梱表の 3 箇所で同じ補完関数を使う |
-| GUI ↔ CLI 連携（外部変更検知） | 共有 SQLite + `PRAGMA data_version` ポーリング（250ms 間隔） | 他接続のコミットを検知したら `studio:data-changed` イベントを通知し、`useFpStudioApp` が再読込・再試行を行う。新しい通知や GUI 操作により古くなった結果は適用しない（[ADR-011](adr/ADR-011-cli-gui-shared-sqlite-data-version.md)） |
-| 更新フィード連携 | HTTPS GET（GitHub Releases `latest.json`）+ Ed25519 署名検証 | 唯一の外部通信であり業務データは送信しない。デバッグビルド（`cfg!(debug_assertions)`）では起動時の自動確認を抑止する（[ADR-016](adr/ADR-016-tauri-plugin-updater-github-releases.md)） |
+| GUI ↔ CLI 連携（外部変更検知） | 共有 SQLite + `PRAGMA data_version` ポーリング（250ms 間隔） | 他接続のコミットを検知したら `studio:data-changed` イベントを通知し、`useFpStudioApp` が再読込・再試行を行う。新しい通知や GUI 操作により古くなった結果は適用しない（[ADR-010](adr/ADR-010-cli-gui-shared-sqlite-data-version.md)） |
+| 更新フィード連携 | HTTPS GET（GitHub Releases `latest.json`）+ Ed25519 署名検証 | 唯一の外部通信であり業務データは送信しない。デバッグビルド（`cfg!(debug_assertions)`）では起動時の自動確認を抑止する（[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)） |
 
 ### スキーマ移行方式
 
@@ -164,7 +163,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 | :--- | :--- | :--- |
 | ビルド・パッケージング | Tauri CLI（`bundle.externalBin` で `fp-studio-cli` を同梱） | Windows（NSIS）、macOS（`.app` / `.dmg`）、Linux（deb / AppImage）を出力する。Snap は提供しない。`tauri::generate_context!` はビルド済みフロントエンド（`src/dist`）を必要とする |
 | CI / 品質検証 | GitHub Actions（[test.yml](../.github/workflows/test.yml)）、ローカル [Makefile](../Makefile) | 権限は `contents: read`、外部 Actions はコミット SHA に固定する。品質ゲートの詳細基準は [tests.md](tests.md#品質ゲートと基準) を参照 |
-| リリース配信 | GitHub Actions（[release.yml](../.github/workflows/release.yml)）、`release-*` タグ起点 | 全テスト通過後に OS 別にビルドし、署名ファイルと `latest.json` を draft リリースへ上げる。OS コード署名・公証は行わず、公開は人が手動で行う（[ADR-009](adr/ADR-009-github-actions-release-unsigned.md)、[ADR-016](adr/ADR-016-tauri-plugin-updater-github-releases.md)） |
+| リリース配信 | GitHub Actions（[release.yml](../.github/workflows/release.yml)）、`release-*` タグ起点 | 全テスト通過後に OS 別にビルドし、署名ファイルと `latest.json` を draft リリースへ上げる。OS コード署名・公証は行わず、公開は人が手動で行う（[ADR-009](adr/ADR-009-github-actions-release-unsigned.md)、[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)） |
 
 ### 非機能要件の実現方式
 
@@ -172,7 +171,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 
 | 非機能区分 | 実現方式 | 限界・前提 |
 | :--- | :--- | :--- |
-| 操作性 | 入力中の難易度・FP プレビューをフロントエンド内（`src/domain/fp.ts`）で即時算出し IPC 往復を待たない（[ADR-015](adr/ADR-015-rust-core-and-ts-preview-sync.md)）。プロジェクト選択・集計サマリー・機能入力・機能一覧を単一画面に収める | 10 秒以内の達成は実操作での確認に委ねる |
+| 操作性 | 入力中の難易度・FP プレビューをフロントエンド内（`src/domain/fp.ts`）で即時算出し IPC 往復を待たない（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)）。プロジェクト選択・集計サマリー・機能入力・機能一覧を単一画面に収める | 10 秒以内の達成は実操作での確認に委ねる |
 | オフライン完結・機密性 | 業務データの入出力先をローカル SQLite と利用者指定の `.xlsx` に限定する。WebView は Tauri Capabilities と明示登録コマンドのみ呼び出せる。外部リンクは `tauri-plugin-opener` で既定ブラウザへ委譲する | 通信が発生しないことの常時自動監視は持たず、設計・権限設定・レビューで担保する |
 | 可搬性 | Tauri CLI で Windows / macOS / Linux 向けに配布物を生成する。`rusqlite`（`bundled`）で ABI 不一致を排除し、`PathBuf::join` / `path.join()` でパス差異を吸収する。WKWebView / WebView2 差は Fluent UI と標準 Flex/Grid・十分な余白で吸収する | Linux の GUI はベストエフォート配布（CLI はヘッドレス動作を保証）。WebView 間の描画差は実機確認が必要 |
 | データ保全 | スキーマ変更時は全テーブルを JSON バックアップ後にトランザクション内で移行し、途中失敗時はロールバックする（[スキーマ移行方式](#スキーマ移行方式)） | 旧バージョン実データでの移行はリリース前の実機確認に委ねる |

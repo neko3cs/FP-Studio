@@ -1,4 +1,4 @@
-# ADR-016: 自動アップデートを tauri-plugin-updater と GitHub Releases（latest.json）へ移行する
+# ADR-015: 自動アップデートを tauri-plugin-updater と GitHub Releases（latest.json）へ移行する
 
 ## ステータス（Status）
 

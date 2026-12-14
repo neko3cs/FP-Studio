@@ -1,4 +1,4 @@
-# ADR-014: 永続化を rusqlite（bundled）に移行し、Excel 出力を rust_xlsxwriter に移す
+# ADR-013: 永続化を rusqlite（bundled）に移行し、Excel 出力を rust_xlsxwriter に移す
 
 ## ステータス（Status）
 
@@ -12,7 +12,7 @@ Accepted
 
 ## 背景（Context）
 
-[ADR-013](ADR-013-tauri-v2-three-crates.md) でバックエンドと CLI を Rust へ移すにあたり、ネイティブ ABI 不一致を解消して実 SQLite を直接 `cargo test` で検証できるようにする必要があった。また、Excel 出力を Node ランタイムなしで GUI・CLI 双方から呼び出せるようにするため、Rust 完結の生成手段が必要だった。
+[ADR-012](ADR-012-tauri-v2-three-crates.md) でバックエンドと CLI を Rust へ移すにあたり、ネイティブ ABI 不一致を解消して実 SQLite を直接 `cargo test` で検証できるようにする必要があった。また、Excel 出力を Node ランタイムなしで GUI・CLI 双方から呼び出せるようにするため、Rust 完結の生成手段が必要だった。
 
 ## 影響（Consequences）
 
