@@ -1,6 +1,6 @@
 # ADR-005: Excel 出力は値ではなく数式で書き出す
 
-> [ADR-014](ADR-014-rusqlite-and-rust-xlsxwriter.md) により実装を `rust_xlsxwriter` へ移し、[ADR-015](ADR-015-rust-core-and-ts-preview-sync.md) により同期対象を Rust コア・TypeScript プレビュー・Excel 数式の 3 箇所に拡張。
+> [ADR-013](ADR-013-rusqlite-and-rust-xlsxwriter.md) により実装を `rust_xlsxwriter` へ移し、[ADR-014](ADR-014-rust-core-and-ts-preview-sync.md) により同期対象を Rust コア・TypeScript プレビュー・Excel 数式の 3 箇所に拡張。
 
 ## ステータス（Status）
 

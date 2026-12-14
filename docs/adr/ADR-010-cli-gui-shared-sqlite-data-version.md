@@ -1,6 +1,6 @@
-# ADR-011: CLI と GUI は SQLite を共有し、コミット済みの変更を検知する
+# ADR-010: CLI と GUI は SQLite を共有し、コミット済みの変更を検知する
 
-> [ADR-013](ADR-013-tauri-v2-three-crates.md) により CLI の実行基盤を純粋な Rust バイナリへ移行（SQLite 共有と `PRAGMA data_version` による変更検知は継続）。
+> [ADR-012](ADR-012-tauri-v2-three-crates.md) により CLI の実行基盤を純粋な Rust バイナリへ移行（SQLite 共有と `PRAGMA data_version` による変更検知は継続）。
 
 ## ステータス（Status）
 

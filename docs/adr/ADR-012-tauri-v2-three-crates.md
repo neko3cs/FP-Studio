@@ -1,4 +1,4 @@
-# ADR-013: デスクトップ基盤を Electron から Tauri v2 へ移行し、Rust を 3 クレートに分離する
+# ADR-012: デスクトップ基盤を Electron から Tauri v2 へ移行し、Rust を 3 クレートに分離する
 
 ## ステータス（Status）
 
@@ -6,7 +6,7 @@ Accepted
 
 ## 意思決定内容（Decision）
 
-[ADR-001](ADR-001-desktop-app-electron.md) の Electron 基盤と [ADR-011](ADR-011-cli-gui-shared-sqlite-data-version.md)・[ADR-012](ADR-012-cli-native-launcher.md) の `ELECTRON_RUN_AS_NODE` + ネイティブランチャー構成を廃止し、Tauri v2（Rust バックエンド + React / Fluent UI フロントエンド）へ移行する。[ADR-004](ADR-004-fluent-ui-react-components.md) の Fluent UI React Components は継続使用する。
+[ADR-001](ADR-001-desktop-app-electron.md) の Electron 基盤と [ADR-010](ADR-010-cli-gui-shared-sqlite-data-version.md)・[ADR-011](ADR-011-cli-native-launcher.md) の `ELECTRON_RUN_AS_NODE` + ネイティブランチャー構成を廃止し、Tauri v2（Rust バックエンド + React / Fluent UI フロントエンド）へ移行する。[ADR-004](ADR-004-fluent-ui-react-components.md) の Fluent UI React Components は継続使用する。
 
 - フロントエンドは Electron 由来のブリッジ層（`preload` / `contextBridge` / `window.fpStudio` / `IPC_CHANNELS`）を廃止し、`@tauri-apps/api` の `invoke` / `listen` を `commands/` 経由で直接呼ぶ。
 - Rust バックエンドは `src/Cargo.toml` の Cargo ワークスペースで以下の 3 クレートに分離する。
@@ -18,7 +18,7 @@ Accepted
 
 ## 背景（Context）
 
-Electron 構成には、`better-sqlite3` の ABI 不一致により DB 層を単体テストできない問題（[ADR-003](ADR-003-sqlite-better-sqlite3-drizzle.md)）、`ELECTRON_RUN_AS_NODE` と OS 別ネイティブランチャーを維持する複雑さ（[ADR-012](ADR-012-cli-native-launcher.md)）、`preload` / `contextBridge` のボイラープレートという保守上の課題があった。Tauri v2 と GPUI の両方でフル機能プロトタイプを作成して比較した結果、継続的な保守容易性と Electron 課題の解消バランスから Tauri v2 を採用した。
+Electron 構成には、`better-sqlite3` の ABI 不一致により DB 層を単体テストできない問題（[ADR-003](ADR-003-sqlite-better-sqlite3-drizzle.md)）、`ELECTRON_RUN_AS_NODE` と OS 別ネイティブランチャーを維持する複雑さ（[ADR-011](ADR-011-cli-native-launcher.md)）、`preload` / `contextBridge` のボイラープレートという保守上の課題があった。Tauri v2 と GPUI の両方でフル機能プロトタイプを作成して比較した結果、継続的な保守容易性と Electron 課題の解消バランスから Tauri v2 を採用した。
 
 ## 影響（Consequences）
 
