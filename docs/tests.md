@@ -96,7 +96,7 @@
 
 - **Rust のテストは実ファイルと実 SQLite を使う。** 環境変数 `FP_STUDIO_APP_DATA_PATH` または一時ディレクトリでデータ格納先を差し替え、利用者のデータに触れない。WebView やディスプレイは使わないため、Linux のヘッドレス環境でも実行できる
 - **単体・コンポーネントテストは jsdom 上で動かす。** 実際の Tauri ウィンドウは使わない
-- **E2E は Vite の開発サーバーと Tauri IPC モックを使う。** `@tauri-apps/api` の `invoke` / `listen` をモックに置き換え、要件定義に沿った業務シナリオが画面上で成立することを確認する。Playwright は直列に実行する。サイドメニューのツールチップなど、ブラウザーの描画で確かめられる表示も E2E で確認する
+- **システムテスト（Playwright）は Vite の開発サーバーと Tauri IPC モックを使う。** `@tauri-apps/api` の `invoke` / `listen` をモックに置き換え、要件定義と業務シナリオ（`docs/scenarios/`）が画面上で成立することを確認する。Playwright は直列に実行する。サイドメニューのツールチップなど、ブラウザーの描画で確かめられる表示もシステムテストで確認する
 - **Rust とフロントエンドの IPC 契約は結合テストで検証する。** Rust 側の結合テストで全コマンドが登録されていることと入出力 JSON 形（キャメルケース）を検証し、フロントエンド側の結合テストで `src/commands/` が定義されたコマンド名と引数・戻り値契約どおりに呼び出すことを検証する
 - **テストダブルで代替する境界**:
 
@@ -172,7 +172,7 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 **実装 PR を Ready for review にする条件**
 
 - ローカルで `make quality` が成功し、CI の Tests ワークフローの全ジョブが成功している
-- 振る舞いを変えた場合、対応する設計文書（[specification.md](specification.md)・[architecture.md](architecture.md)・この文書）が同じ変更に揃っている
+- 振る舞いを変えた場合、対応する設計文書（[requirements.md](requirements.md)・[specification.md](specification.md)・[architecture.md](architecture.md)・この文書）が同じ変更に揃っている
 - 自動で確かめられなかった観点（[重点リスクと検証限界](#重点リスクと検証限界) の「限界」に当たるもの、未確認の非機能目標）を、確認済みか未確認かを区別して PR 本文に記録している
 
 リリース時の draft 確認手順と公開判断は [AGENTS.md](../AGENTS.md#releasing) を参照する。受入テストは利用者が考えて実施するため本テスト計画の範囲外とする。
