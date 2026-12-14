@@ -22,7 +22,7 @@ impl From<rusqlite::Error> for StudioError {
 }
 
 /// プロセス内で共有する接続。`data_version` は他の接続のコミットだけで変わるため、
-/// 変更監視は書き込みと同じ接続を使う（ADR-011）。
+/// 変更監視は書き込みと同じ接続を使う（ADR-010）。
 pub type SharedConnection = Arc<Mutex<Connection>>;
 
 /// 接続を借りる。パニックで汚れたロックも使い続ける（トランザクションは drop で取り消し済み）。
