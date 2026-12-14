@@ -1,8 +1,88 @@
-# 仕様
+# 仕様書
 
-「どの条件で、何が起きるべきか」を定める文書。利用者と合意する動作・業務ルール・データ・入出力・通知の正本とする。[requirements.md](requirements.md) の機能要件を、業務ルール・画面・状態・データ・入出力の具体像まで分解する。実現方式と設計理由は [architecture.md](architecture.md) を参照。
+「どの構造・データ・条件で、どう振る舞うべきか」を定める文書。利用者と合意する動作・コンポーネント構成・業務ルール・データ・DB 定義・入出力・通知の正本とする。[requirements.md](requirements.md) の機能要件を具体像まで分解する。横断的な技術方針・分割方針・方式・設計理由は [architecture.md](architecture.md) を参照。
 
-## 機能一覧
+## コンポーネント・モジュール構成定義
+
+[architecture.md](architecture.md#アーキテクチャスタイル分割方針定義) の分割方針・依存方向ルールに沿った、本ソフトウェア固有のモジュール構成と責務分担を以下に定める。
+
+```mermaid
+flowchart TB
+    subgraph frontend["フロントエンド（src/src/）"]
+        components["components / App"]
+        hooks["hooks"]
+        cmdclient["commands/ — Tauri invoke / listen 呼び出し"]
+        tsfp["domain/fp.ts — 型と入力中プレビュー算出"]
+    end
+
+    subgraph tauriapp["Tauri GUI（src/src-tauri/）"]
+        tcmd["commands/ — Tauri コマンド・保存ダイアログ"]
+        plugins["plugins / watcher — 単一起動・更新・外部変更監視"]
+    end
+
+    subgraph clibin["CLI（src/crates/fp-studio-cli/）"]
+        cli["cli/ — 引数解析・JSON 入出力"]
+    end
+
+    subgraph core["Core（src/crates/fp-studio-core/）"]
+        service["services/ — 検証・業務ルール・組み立て"]
+        repo["repositories/ — 永続化・設定解析"]
+        database["database/ — SQLite 接続・移行・監視"]
+        exporter["export/ — Excel 生成（rust_xlsxwriter）"]
+        updater["update/ — 更新状態機械・トレイト"]
+        domain["domain/ — 型・エラー・FP 算出ロジック"]
+    end
+
+    dbfile[("SQLite")]
+
+    components --> hooks
+    hooks --> cmdclient
+    hooks -.-> tsfp
+    cmdclient -->|Tauri IPC| tcmd
+    tcmd --> service
+    tcmd --> exporter
+    tcmd --> updater
+    plugins --> database
+    plugins --> updater
+    cli --> service
+    cli --> exporter
+    service --> repo
+    repo --> database
+    database --> dbfile
+
+    service -.-> domain
+    exporter -.-> domain
+    repo -.-> domain
+```
+
+### Rust バックエンド・CLI の責務分担
+
+| 責務 | 置き場所 | 守ること |
+| :--- | :--- | :--- |
+| Tauri コマンドの窓口 | `src-tauri/src/commands/` | 業務ルールを持たず、`fp-studio-core` へ渡すだけにする。**唯一の例外が Excel 出力**で、保存ダイアログの表示・キャンセル判定・ファイル書き込みの調整をここで行う |
+| アプリ起動・プラグイン構成 | `src-tauri/src/lib.rs` | 単一起動プラグイン（`tauri-plugin-single-instance`）を他のプラグインより先に登録する。外部変更監視と自動更新（リリースビルドのみ）を起動する |
+| CLI の窓口 | `crates/fp-studio-cli/` | 引数解析・ヘルプ出力・JSON 標準入出力と終了コードの変換だけを担う。業務処理は `fp-studio-core` へ委譲し、更新フィードへアクセスしない |
+| 入力検証・派生値の確定・集計つき結果の組み立て | `crates/fp-studio-core/src/services/` | 検証はすべて保存より前に終える。難易度・FP は `domain/` に算出させ、ここで確定してから保存を依頼する。機能を操作したら必ずプロジェクトの更新日時も更新する |
+| 永続化・設定解析 | `crates/fp-studio-core/src/repositories/` | SQL と設定 JSON の解析・フォールバックをここに閉じる。業務上の判断をしない |
+| DB 接続・スキーマ移行・変更検知 | `crates/fp-studio-core/src/database/` | 接続初期化（WAL・外部キー）、バックアップ付き移行、書き込みトランザクション制御、`PRAGMA data_version` 監視を担う |
+| 難易度・FP の算出と集計 | `crates/fp-studio-core/src/domain/` | どの層にも依存しない純粋な算出ロジック。確定値の唯一の正 |
+| Excel ブックの生成 | `crates/fp-studio-core/src/export/` | `domain/` と同じ規則を Excel 数式として書き出す、意図的な複製（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-014](adr/ADR-014-rusqlite-and-rust-xlsxwriter.md)）。ファイルの保存先ダイアログを知らない |
+| 自動更新の状態管理 | `crates/fp-studio-core/src/update/` と `src-tauri/` | アップデート状態を 1 箇所で保持し、変化のたびにウィンドウへ通知する。デバッグビルド（`cfg!(debug_assertions)`）では起動時の自動確認を抑止する。業務データに触れない |
+
+### フロントエンド（`src/src/`）の責務分担
+
+| 責務 | 守ること |
+| :--- | :--- |
+| Tauri コマンド・イベント呼び出し | `commands/` に集約する。コマンド名・引数・戻り値の型をここに閉じる |
+| アプリ全体の状態と副作用 | プロジェクト一覧・選択中プロジェクト・設定・アップデート状態の保持と、`commands/` の呼び出しを 1 つのフック（`useFpStudioApp`）に集約する。コンポーネントから `commands/` や `invoke` を直接呼ばない |
+| フォームの入力状態 | フォームごとの専用フックに分ける。入力値・プレビュー・送信可否・編集モードはフォーム側のフックが持ち、保存はアプリ全体のフックへ委ねる |
+| ビューの切り替えとレイアウト | `App` が担う。業務上の状態を持たない |
+| 想定外の例外 | 描画中の想定外の例外は `RendererErrorBoundary` が受け止め、画面全体が白くなる代わりに再読み込みできる表示へ切り替える |
+
+- **プロジェクトと機能に対する操作の実行は、単一の窓口（`runAction`）を通す。** 処理中フラグを立てる、直前のエラー表示を消す、例外を捕捉してメッセージへ変換する、処理中フラグを下ろす、の 4 つをここに集約する。個々の操作で try/catch を書かない（利用者から見た動作は [処理中の操作可否とエラー表示](#処理中の操作可否とエラー表示)）。アップデートの確認・インストールと起動時の初期読み込みは、この窓口を通らない。アップデートの結果はアップデート状態として通知カードへ、初期読み込みの失敗はメッセージバーへ出す
+- **入力中のプレビューは `src/domain/fp.ts` で即時算出し、保存時の確定は `fp-studio-core` で算出する。** 両者とも設定に保持された規則・重みを渡し、境界値・プロパティベーステストで結果の一致を担保する（[ADR-015](adr/ADR-015-rust-core-and-ts-preview-sync.md)）
+
+### 機能一覧
 
 | ID | 機能 | 対応する要件 | 概要 | 詳細 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -27,7 +107,7 @@
 | F-19 | 配布版からの CLI 起動 | FR-9 | OS 向けの実行ファイルから非対話で起動する | [配布版の CLI 起動](#配布版の-cli-起動) |
 | F-20 | Agent Skill による CLI の利用 | FR-10 | 配布版の起動、依頼内容に応じた見積り操作、独立したデータでの操作例 | [操作の判断](#agent-skill-による操作の判断)、[起動案内と操作例](#agent-skill-の起動案内と操作例) |
 
-## 業務ルール
+## 処理内容定義
 
 入力や条件から結果が決まる規則。利用者に見せる文面は [エラー・通知仕様](#エラー通知仕様) に置き、ここには書き写さない。
 
@@ -216,7 +296,7 @@ JSON として読めた設定のうち一部の項目だけが欠けている場
 | プロジェクトや機能を作成した結果が不明 | 再試行の前に一覧または詳細を読み、既に作成されていればその ID を再利用する。作成済みか判断できなければ担当者に確認する |
 | Excel 出力の依頼 | 確認したプロジェクト ID と、依頼で指定された未使用の `.xlsx` パスを使う。出力先が不明なら担当者に確認する。成功後は `project export` が返した出力先を伝える |
 
-## 画面・操作仕様
+## 画面・UI / 画面遷移図
 
 単一ウィンドウ。左端に常設のナビゲーションがあり、2つのビューを切り替える。ウィンドウ最小サイズは 1200×760、初期サイズは 1440×900。
 
@@ -338,7 +418,7 @@ stateDiagram-v2
 
 ダイアログ（新規作成・名前変更・削除確認・用語ヘルプ）はビューを遷移させず、閉じると元の状態へ戻る。
 
-## 状態と遷移
+## システム状態遷移定義
 
 ### プロジェクトと機能
 
@@ -381,14 +461,14 @@ stateDiagram-v2
 - 「更新を確認」は `error` のときだけ押せ、`checking` へ戻る。アップデートが失敗しても、アプリのほかの操作は継続できる
 - ダウンロードが完了していない状態でインストールを要求された場合は、インストールを行わず、状態を `error` にして「アップデートはまだダウンロードされていません。」を通知カードに表示する。画面上は `ready` 以外で「今すぐインストール」を押せないため、通常の操作では起きない。画面から到達しない経路のため、上の図には含めていない
 
-## データ定義
+## 内部のデータ構造と型
 
 ```mermaid
 erDiagram
     PROJECT ||--o{ FUNCTION_ENTRY : "機能を保有する（コンポジション）"
 ```
 
-プロジェクトを削除すると、属する機能もすべて削除される。プロジェクトに属さない機能は存在しない。物理的な保存方式は [architecture.md](architecture.md#永続化整合性移行) を参照。
+プロジェクトを削除すると、属する機能もすべて削除される。プロジェクトに属さない機能は存在しない。テーブル・カラム定義は [DBデータ定義](#dbデータ定義)、接続・トランザクション・移行方式は [architecture.md](architecture.md#通信データ連携方式定義) を参照。
 
 **プロジェクト**
 
@@ -427,7 +507,39 @@ erDiagram
 
 機能件数・合計 UFP・概算工数は保存せず、[集計](#集計) の規則で導出する。
 
-## 入出力・外部連携仕様
+## DBデータ定義
+
+SQLite のファイル 1 つに 4 テーブルを置く（スキーマ版数 `1.1.0`）。接続初期化（WAL モード・外部キー制約有効化）、トランザクション制御、スキーマ移行方式は [architecture.md](architecture.md#通信データ連携方式定義) を参照する。
+
+| テーブル | カラム | 型 | 必須 / 制約 | 既定値 | 説明 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `projects` | `id` | `TEXT` | `PRIMARY KEY` | — | プロジェクト ID（UUID v4） |
+| | `name` | `TEXT` | `NOT NULL` | — | プロジェクト名 |
+| | `description` | `TEXT` | `NOT NULL` | `''` | プロジェクトの説明 |
+| | `created_at` | `TEXT` | `NOT NULL` | — | 作成日時（ISO 8601・UTC） |
+| | `updated_at` | `TEXT` | `NOT NULL` | — | 更新日時（ISO 8601・UTC） |
+| | `productivity` | `REAL` | `NOT NULL` | `1` | プロジェクト個別の生産性（人日/FP） |
+| `function_entries` | `id` | `TEXT` | `PRIMARY KEY` | — | 機能 ID（UUID v4） |
+| | `project_id` | `TEXT` | `NOT NULL`、`FOREIGN KEY REFERENCES projects(id) ON DELETE CASCADE` | — | 所属プロジェクト ID。親削除時に連鎖削除される |
+| | `name` | `TEXT` | `NOT NULL` | — | 機能名 |
+| | `function_type` | `TEXT` | `NOT NULL` | — | 機能種別（`EI` / `EO` / `EQ` / `ILF` / `EIF`） |
+| | `det` | `INTEGER` | `NOT NULL` | — | DET（1 以上） |
+| | `reference_count` | `INTEGER` | `NOT NULL` | — | 参照数（FTR / RET、0 以上） |
+| | `difficulty` | `TEXT` | `NOT NULL` | — | 難易度（`Low` / `Average` / `High`） |
+| | `function_points` | `INTEGER` | `NOT NULL` | — | 確定算出した FP 値 |
+| | `note` | `TEXT` | `NOT NULL` | `''` | 備考 |
+| | `created_at` | `TEXT` | `NOT NULL` | — | 作成日時（ISO 8601・UTC） |
+| | `updated_at` | `TEXT` | `NOT NULL` | — | 更新日時（ISO 8601・UTC） |
+| `settings` | `key` | `TEXT` | `PRIMARY KEY` | — | 設定キー（`defaultProductivity` / `difficultyRules` / `weightTable`） |
+| | `value` | `TEXT` | `NOT NULL` | — | 数値の文字列表現、または JSON 文字列 |
+| | `updated_at` | `TEXT` | `NOT NULL` | — | 更新日時（ISO 8601・UTC） |
+| `schema_version` | `id` | `INTEGER` | `PRIMARY KEY`（常に `1`、1 行のみ） | — | 単一行識別子 |
+| | `version` | `TEXT` | `NOT NULL` | — | スキーマ版数 |
+| | `updated_at` | `TEXT` | `NOT NULL` | — | 更新日時（ISO 8601・UTC） |
+
+機能種別・難易度の区分と、DET・参照数の下限はアプリ側（型と `services/` の検証）で守る。DB の CHECK 制約にはしていない。
+
+## I/F定義
 
 業務データを送信する外部連携は無い。ファイル出力と、アップデート確認のためのネットワークアクセスのみが外部との接点。
 
@@ -547,8 +659,8 @@ CLI は GUI と同じデータを使う。操作にはプロジェクト ID と�
 
 | 項目 | 内容 |
 | :--- | :--- |
-| 連携先 | GitHub Releases の更新マニフェスト `latest.json`（[ADR-016](architecture.md#adr-016-自動アップデートを-tauri-plugin-updater-と-github-releaseslatestjsonへ移行する)） |
-| 対応 OS | Windows と Linux（AppImage の GUI はベストエフォート配布）で自動ダウンロード・再起動適用まで行う。macOS は配布物が未署名のため自動ダウンロードせず、新バージョン検出時に手動ダウンロード案内を表示し、既定ブラウザで GitHub Releases ページを開く（[ADR-009](architecture.md#adr-009-リリースを-github-actions-で行い当面はコード署名しない)） |
+| 連携先 | GitHub Releases の更新マニフェスト `latest.json`（[ADR-016](adr/ADR-016-tauri-plugin-updater-github-releases.md)） |
+| 対応 OS | Windows と Linux（AppImage の GUI はベストエフォート配布）で自動ダウンロード・再起動適用まで行う。macOS は配布物が未署名のため自動ダウンロードせず、新バージョン検出時に手動ダウンロード案内を表示し、既定ブラウザで GitHub Releases ページを開く（[ADR-009](adr/ADR-009-github-actions-release-unsigned.md)） |
 | 更新の検証 | 更新パッケージはリリース時に付けた署名で検証し、検証に失敗した更新は適用しない |
 | 確認の契機 | リリース版の起動時だけ自動で確認する。開発用ビルド（デバッグビルド）では確認しない |
 | インストールの契機 | 利用者が「今すぐインストール」を押したときだけ適用する。ダウンロード済みの更新を、アプリの終了時に暗黙に適用することはない |
@@ -635,7 +747,7 @@ Linux の CLI は deb または展開した AppImage から使う。Snap は提�
 
 ## エラー・通知仕様
 
-利用者に見せる通知・エラーの正本。入力エラーおよび対象なしエラーではデータを変更しない。発生条件の規則は [業務ルール](#業務ルール) を参照。
+利用者に見せる通知・エラーの正本。入力エラーおよび対象なしエラーではデータを変更しない。発生条件の規則は [処理内容定義](#処理内容定義) を参照。
 
 | 区分 | 発生条件 | 表示内容 | 表示場所 | 利用者が次にできること |
 | :--- | :--- | :--- | :--- | :--- |
