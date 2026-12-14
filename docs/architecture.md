@@ -19,7 +19,7 @@
 | ADR-007 | [難易度ルールと重み表を読み取り専用にする](adr/ADR-007-readonly-ifpug-rules-and-weights.md) | Accepted | 難易度ルールと重み表の編集 UI を持たず、設定画面は参照表示のみとする |
 | ADR-008 | [設計ドキュメントの図を draw.io から Mermaid へ移す](adr/ADR-008-diagrams-mermaid.md) | Accepted | 設計ドキュメントの図はすべて Markdown 内の Mermaid で記述する |
 | ADR-009 | [リリースを GitHub Actions で行い、当面はコード署名しない](adr/ADR-009-github-actions-release-unsigned.md) | Accepted | GitHub Actions で OS 別にパッケージングし draft リリースへ上げ、OS コード署名は当面行わない |
-| ADR-010 | [詳細設計書を廃止し、内部構造は必要時にコードから説明する](adr/ADR-010-abolish-detailed-design-doc.md) | ADRとして定めるべき事項ではないため除外予定 | ドキュメント体系に関する規定外レコード（別 Issue にて削除・連番整理予定） |
+| ADR-010 | [詳細設計書を廃止し、内部構造は必要時にコードから説明する](adr/ADR-010-abolish-detailed-design-doc.md) | ADRとして定めるべき事項ではないため除外予定 | ドキュメント体系に関する規定外レコード |
 | ADR-011 | [CLI と GUI は SQLite を共有し、コミット済みの変更を検知する](adr/ADR-011-cli-gui-shared-sqlite-data-version.md) | Accepted | CLI と GUI で同じ SQLite を共有し、`PRAGMA data_version` で他接続のコミットを検知する |
 | ADR-012 | [CLI の起動を各 OS 向けのネイティブランチャーに任せる](adr/ADR-012-cli-native-launcher.md) | Deprecated | Electron 同梱環境を起動する OS 別ネイティブランチャーを用いる（ADR-013 で移行） |
 | ADR-013 | [デスクトップ基盤を Electron から Tauri v2 へ移行し、Rust を 3 クレートに分離する](adr/ADR-013-tauri-v2-three-crates.md) | Accepted | Tauri v2 へ移行し、Rust 側を `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する |
