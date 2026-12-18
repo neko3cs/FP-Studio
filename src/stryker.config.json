@@ -17,14 +17,13 @@
     "src/domain/fp.ts",
     "src/commands/*.ts",
     "!src/commands/*.test.ts",
-    "src/RendererErrorBoundary.tsx",
+    "src/errors.ts",
     "src/rendererErrorUtils.ts",
-    "src/hooks/useFunctionEntryForm.ts",
-    "src/hooks/useProjectForm.ts",
-    "src/hooks/useProjectProductivityForm.ts"
+    "src/forms.ts"
   ],
   "ignorePatterns": [
     "coverage",
+    ".angular",
     "dist",
     "reports",
     "playwright-report",

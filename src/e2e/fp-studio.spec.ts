@@ -94,6 +94,9 @@ test.describe('FP Studio 業務シナリオ', () => {
   test.describe('SC-001 プロジェクト作成・FP 計測・Excel 出力', () => {
     test('プロジェクト作成から FP 集計まで完了できる', async ({ page }) => {
       await createProject(page, '販売管理システム刷新', '受注から請求までの見積')
+      for (const label of ['機能名', 'Function Type', 'DET', 'FTR', '備考']) {
+        await expect(page.locator('mat-label').filter({ hasText: label })).toBeVisible()
+      }
 
       await page.getByTestId('function-name-input').fill('受注登録')
       await page.getByTestId('function-type-select').selectOption('EI')

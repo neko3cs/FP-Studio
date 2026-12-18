@@ -10,12 +10,7 @@ export default defineConfig({
           name: 'unit',
           environment: 'jsdom',
           setupFiles,
-          include: [
-            'src/domain/**/*.test.ts',
-            'src/hooks/**/*.test.ts',
-            'src/RendererErrorBoundary.test.ts',
-            'scripts/**/*.test.ts'
-          ]
+          include: ['src/domain/**/*.test.ts', 'src/*.test.ts', 'scripts/**/*.test.ts']
         }
       },
       {
@@ -23,7 +18,7 @@ export default defineConfig({
           name: 'integration',
           environment: 'jsdom',
           setupFiles,
-          include: ['src/commands/**/*.test.ts', 'src/components/**/*.test.tsx']
+          include: ['src/commands/**/*.test.ts', 'src/components/**/*.test.ts']
         }
       }
     ],
@@ -34,16 +29,11 @@ export default defineConfig({
       include: [
         'src/domain/fp.ts',
         'src/commands/*.ts',
-        'src/RendererErrorBoundary.tsx',
         'src/rendererErrorUtils.ts',
-        'src/components/FunctionEntryForm.tsx',
-        'src/components/ProjectSummaryCards.tsx',
-        'src/components/SettingsPanel.tsx',
-        'src/components/UpdateStatusCard.tsx',
-        'src/hooks/useFpStudioApp.ts',
-        'src/hooks/useFunctionEntryForm.ts',
-        'src/hooks/useProjectForm.ts',
-        'src/hooks/useProjectProductivityForm.ts'
+        'src/forms.ts',
+        'src/studio.ts',
+        'src/components/*.ts',
+        'src/errors.ts'
       ],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],
       thresholds: {

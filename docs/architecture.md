@@ -25,16 +25,17 @@
 | ADR-013 | [永続化を rusqlite（bundled）に移行し、Excel 出力を rust_xlsxwriter に移す](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md) | Accepted | SQLite アクセスを `rusqlite`（`bundled`）、Excel 出力を `rust_xlsxwriter` に移行する |
 | ADR-014 | [確定算出の正本を Rust コアに置き、入力中プレビュー用の TypeScript 算出をテストで同期する](adr/ADR-014-rust-core-and-ts-preview-sync.md) | Accepted | 確定算出の正本を `fp-studio-core` に置き、入力中プレビューの TypeScript 算出と Excel 数式をテストで同期する |
 | ADR-015 | [自動アップデートを tauri-plugin-updater と GitHub Releases（latest.json）へ移行する](adr/ADR-015-tauri-plugin-updater-github-releases.md) | Accepted | `tauri-plugin-updater` と Ed25519 署名付き `latest.json` で自動更新を行う |
+| ADR-016 | [Angular と Angular Material を試用する](adr/ADR-016-angular-material.md) | Proposed | #71 のローカル試作。正式採用は未決定 |
 
 ## アーキテクチャスタイル・分割方針定義
 
-GUI は Tauri v2（OS 標準 WebView 上の React フロントエンド + Rust バックエンド）で構成し、CLI も同じローカルの SQLite ファイルを使う。Rust 側は Cargo ワークスペースで `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)）。各クレート・フロントエンドの具体的なコンポーネント・モジュール構成と責務は [specification.md](specification.md#コンポーネントモジュール構成定義) を参照する。
+GUI は Tauri v2（OS 標準 WebView 上の Angular フロントエンド + Rust バックエンド）で構成し、CLI も同じローカルの SQLite ファイルを使う。Rust 側は Cargo ワークスペースで `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)）。各クレート・フロントエンドの具体的なコンポーネント・モジュール構成と責務は [specification.md](specification.md#コンポーネントモジュール構成定義) を参照する。
 
 ```mermaid
 flowchart TB
     subgraph device["利用者のマシン（Windows / macOS / Linux）"]
         subgraph app["FP Studio（Tauri v2 アプリ）"]
-            frontend["フロントエンド（WebView）<br/>React + Fluent UI"]
+            frontend["フロントエンド（WebView）<br/>Angular + Angular Material"]
             tauri["Tauri GUI（src-tauri）<br/>コマンド・ダイアログ・プラグイン"]
         end
         cli["CLI（fp-studio-cli）<br/>単体 Rust バイナリ"]
@@ -71,7 +72,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 
 依存は常に**上から下へ**の一方向とし、逆流させない。
 
-- フロントエンドは `commands/` 経由で `@tauri-apps/api` の `invoke` / `listen` を呼ぶ。コンポーネントから `invoke` を直接呼ばず、アプリ全体の状態管理フック（`useFpStudioApp`）に集約する
+- フロントエンドは `commands/` 経由で `@tauri-apps/api` の `invoke` / `listen` を呼ぶ。コンポーネントから `invoke` を直接呼ばず、アプリ全体の状態管理サービス（`Studio`）に集約する
 - `src-tauri/src/commands/` は薄く保つ。業務ルールと検証は `fp-studio-core` の `services/` に置く
 - `fp-studio-core` は Tauri・WebView・CLI 引数解析に依存しない。`services/` は SQL を直接書かず、`repositories/` 経由で永続化する
 - `fp-studio-core` の `domain/` はどの層にも依存しない
@@ -122,8 +123,8 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 | 区分 | 技術・製品 | バージョン / 制約 | 役割・選定理由 |
 | :--- | :--- | :--- | :--- |
 | デスクトップ基盤 | Tauri v2 | Rust Edition 2024、Cargo ワークスペース 3 クレート | OS 標準 WebView + Rust バックエンドで軽量配布と実 SQLite テスト・単体 CLI バイナリを両立（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)） |
-| フロントエンド | React + TypeScript + Vite | `src/package.json` で固定 | 画面描画・状態管理・入力中プレビュー算出（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)） |
-| UI コンポーネント | `@fluentui/react-components` | Fluent UI React v9 | 業務ツール向けの表・フォーム・ダイアログ品質とアクセシビリティ確保（[ADR-004](adr/ADR-004-fluent-ui-react-components.md)） |
+| フロントエンド | Angular + TypeScript + Angular CLI | `src/package.json` で固定 | 画面描画・状態管理・入力中プレビュー算出（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)） |
+| UI コンポーネント | `@angular/material` | Angular Material 22 | 表・フォーム・ダイアログとテーマ（[ADR-016](adr/ADR-016-angular-material.md)） |
 | データベース | SQLite（`rusqlite` `bundled`） | 静的リンク、スキーマ版数 `1.1.0` | オフライン完結・ネイティブ ABI 不一致の排除・実 SQLite 結合テスト（[ADR-013](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md)） |
 | Excel 出力 | `rust_xlsxwriter` | Rust 完結 | Node ランタイム不要で GUI / CLI 双方から数式入り `.xlsx` を生成（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-013](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md)） |
 | 自動更新 | `tauri-plugin-updater` + GitHub Releases | Ed25519 署名付き `latest.json` | 配布インフラ不要で更新検知・改ざん検証・再起動適用を実現（[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)） |
@@ -173,7 +174,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 | :--- | :--- | :--- |
 | 操作性 | 入力中の難易度・FP プレビューをフロントエンド内（`src/domain/fp.ts`）で即時算出し IPC 往復を待たない（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)）。プロジェクト選択・集計サマリー・機能入力・機能一覧を単一画面に収める | 10 秒以内の達成は実操作での確認に委ねる |
 | オフライン完結・機密性 | 業務データの入出力先をローカル SQLite と利用者指定の `.xlsx` に限定する。WebView は Tauri Capabilities と明示登録コマンドのみ呼び出せる。外部リンクは `tauri-plugin-opener` で既定ブラウザへ委譲する | 通信が発生しないことの常時自動監視は持たず、設計・権限設定・レビューで担保する |
-| 可搬性 | Tauri CLI で Windows / macOS / Linux 向けに配布物を生成する。`rusqlite`（`bundled`）で ABI 不一致を排除し、`PathBuf::join` / `path.join()` でパス差異を吸収する。WKWebView / WebView2 差は Fluent UI と標準 Flex/Grid・十分な余白で吸収する | Linux の GUI はベストエフォート配布（CLI はヘッドレス動作を保証）。WebView 間の描画差は実機確認が必要 |
+| 可搬性 | Tauri CLI で Windows / macOS / Linux 向けに配布物を生成する。`rusqlite`（`bundled`）で ABI 不一致を排除し、`PathBuf::join` / `path.join()` でパス差異を吸収する。WKWebView / WebView2 差は Angular Material と標準 Flex/Grid・十分な余白で吸収する | Linux の GUI はベストエフォート配布（CLI はヘッドレス動作を保証）。WebView 間の描画差は実機確認が必要 |
 | データ保全 | スキーマ変更時は全テーブルを JSON バックアップ後にトランザクション内で移行し、途中失敗時はロールバックする（[スキーマ移行方式](#スキーマ移行方式)） | 旧バージョン実データでの移行はリリース前の実機確認に委ねる |
 | 見積り精度 | FP 算出を純粋関数として `fp-studio-core`（`domain/fp.rs`）と `src/domain/fp.ts` に隔離し、単体テスト・PBT（`proptest` / `fast-check`）と Excel 数式完全一致アサーションで 3 箇所同期を担保する | 実 Excel 上での再計算突合は自動化していない |
 
@@ -206,7 +207,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 
 ### スタイルとコマンド契約
 
-- **内容**: UI スタイルは Fluent UI の `makeStyles` と `tokens.*` を使い、色・余白の直値を書かない。フロントエンドの Tauri 呼び出しと型は `src/src/commands/` と `src/src/domain/fp.ts` に集約する。
+- **内容**: UI スタイルは Angular Material のテーマと CSS を使い、配色はテーマのシステム変数から取得する。フロントエンドの Tauri 呼び出しと型は `src/src/commands/` と `src/src/domain/fp.ts` に集約する。
 - **採用理由**: テーマ一貫性と WKWebView / WebView2 間の描画安定性を保ち、IPC 契約の検証箇所を 1 箇所に閉じるため。
 
 ### テスト名

@@ -1,6 +1,6 @@
 import { emit } from '@tauri-apps/api/event'
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { TestBed } from '@angular/core/testing'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 
 import {
@@ -10,8 +10,8 @@ import {
   type ProjectDetail,
   type ProjectSummary,
   type StudioSettings
-} from '../domain/fp'
-import { useFpStudioApp } from './useFpStudioApp'
+} from './domain/fp'
+import { Studio } from './studio'
 
 function connectBackend(): {
   notifyDataChanged: () => Promise<void>
@@ -68,7 +68,7 @@ function project(id: string, entries: FunctionEntry[] = []): ProjectDetail {
 
 afterEach(async () => {
   // 購読解除は非同期なので、モックを外す前に完了させる
-  cleanup()
+  TestBed.resetTestingModule()
   await new Promise((resolve) => setTimeout(resolve))
   clearMocks()
 })
@@ -93,30 +93,32 @@ describe('GUI に外部変更を取り込む', () => {
     const other = project('案件B')
     studio.listProjects.mockResolvedValue([selected, other])
     studio.getProject.mockResolvedValue(selected)
-    const { result } = renderHook(useFpStudioApp)
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const app = TestBed.inject(Studio)
+    await vi.waitFor(() => expect(app.loading()).toBe(false))
 
-    act(() => {
-      result.current.actions.startEditingFunctionEntry(entry)
-      result.current.projectProductivityForm.updateValue('3.5')
-    })
+    {
+      app.entry.edit(entry)
+      app.rate.value.set('3.5')
+    }
     const changed = { ...selected, productivity: 2 }
     studio.listProjects.mockResolvedValue([other, changed])
     studio.getProject.mockResolvedValue(changed)
-    await act(() => studio.notifyDataChanged())
+    await studio.notifyDataChanged()
+    await new Promise((resolve) => setTimeout(resolve))
 
-    expect(result.current.selectedProject).toEqual(changed)
-    expect(result.current.projectProductivityForm.productivity).toBe('3.5')
-    expect(result.current.entryForm.editingEntryId).toBe(entry.id)
+    expect(app.selected()).toEqual(changed)
+    expect(app.rate.value()).toBe('3.5')
+    expect(app.entry.editing()).toBe(entry.id)
 
     const removed = { ...project('案件A'), productivity: 2 }
     studio.listProjects.mockResolvedValue([other, removed])
     studio.getProject.mockResolvedValue(removed)
-    await act(() => studio.notifyDataChanged())
+    await studio.notifyDataChanged()
+    await new Promise((resolve) => setTimeout(resolve))
 
-    expect(result.current.selectedProject).toEqual(removed)
-    expect(result.current.entryForm.editingEntryId).toBeNull()
-    expect(result.current.projectProductivityForm.productivity).toBe('3.5')
+    expect(app.selected()).toEqual(removed)
+    expect(app.entry.editing()).toBeNull()
+    expect(app.rate.value()).toBe('3.5')
   })
 
   it('選択中の案件が削除されたら先頭の案件を選び、残りが無ければ選択を解除する', async () => {
@@ -125,88 +127,93 @@ describe('GUI に外部変更を取り込む', () => {
     const remaining = { ...project('案件B'), productivity: 2 }
     studio.listProjects.mockResolvedValue([selected, remaining])
     studio.getProject.mockResolvedValue(selected)
-    const { result } = renderHook(useFpStudioApp)
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const app = TestBed.inject(Studio)
+    await vi.waitFor(() => expect(app.loading()).toBe(false))
 
-    act(() => result.current.projectProductivityForm.updateValue('3.5'))
+    app.rate.value.set('3.5')
     studio.listProjects.mockResolvedValue([remaining])
     studio.getProject.mockResolvedValue(remaining)
-    await act(() => studio.notifyDataChanged())
+    await studio.notifyDataChanged()
+    await new Promise((resolve) => setTimeout(resolve))
 
-    expect(result.current.selectedProjectId).toBe(remaining.id)
+    expect(app.selectedId()).toBe(remaining.id)
     expect(studio.getProject).toHaveBeenLastCalledWith({ projectId: remaining.id })
-    expect(result.current.projectProductivityForm.productivity).toBe('2.00')
+    expect(app.rate.value()).toBe('2.00')
 
     studio.listProjects.mockResolvedValue([])
-    await act(() => studio.notifyDataChanged())
+    await studio.notifyDataChanged()
+    await new Promise((resolve) => setTimeout(resolve))
 
-    expect(result.current.selectedProjectId).toBeNull()
-    expect(result.current.selectedProject).toBeNull()
+    expect(app.selectedId()).toBeNull()
+    expect(app.selected()).toBeNull()
   })
 
   it('一時的な読込エラーの後、次の変更通知が無くても自動で再読込する', async () => {
     const studio = connectBackend()
-    const { result } = renderHook(useFpStudioApp)
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const app = TestBed.inject(Studio)
+    await vi.waitFor(() => expect(app.loading()).toBe(false))
 
     studio.listProjects.mockRejectedValueOnce(new Error('一時的な読込エラー'))
     studio.getSettings.mockResolvedValue({ ...DEFAULT_STUDIO_SETTINGS, defaultProductivity: 2.5 })
-    await act(() => studio.notifyDataChanged())
+    await studio.notifyDataChanged()
+    await new Promise((resolve) => setTimeout(resolve))
 
-    expect(result.current.studioSettings.defaultProductivity).toBe(
-      DEFAULT_STUDIO_SETTINGS.defaultProductivity
-    )
-    await waitFor(() => expect(result.current.studioSettings.defaultProductivity).toBe(2.5))
+    expect(app.settings().defaultProductivity).toBe(DEFAULT_STUDIO_SETTINGS.defaultProductivity)
+    await vi.waitFor(() => expect(app.settings().defaultProductivity).toBe(2.5))
     expect(studio.listProjects).toHaveBeenCalledTimes(3)
-    expect(result.current.errorMessage).toBeNull()
+    expect(app.error()).toBeNull()
   })
 
   it('再試行も失敗したときはエラーを表示し、次の通知で更新を再開する', async () => {
     const studio = connectBackend()
-    const { result } = renderHook(useFpStudioApp)
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const app = TestBed.inject(Studio)
+    await vi.waitFor(() => expect(app.loading()).toBe(false))
 
     studio.listProjects
       .mockRejectedValueOnce(new Error('初回の読込エラー'))
       .mockRejectedValueOnce(new Error('再試行の読込エラー'))
     studio.getSettings.mockResolvedValue({ ...DEFAULT_STUDIO_SETTINGS, defaultProductivity: 2.5 })
-    await act(() => studio.notifyDataChanged())
+    await studio.notifyDataChanged()
+    await new Promise((resolve) => setTimeout(resolve))
 
-    await waitFor(() => expect(result.current.errorMessage).toBe('再試行の読込エラー'))
+    await vi.waitFor(() => expect(app.error()).toBe('再試行の読込エラー'))
     expect(studio.listProjects).toHaveBeenCalledTimes(3)
-    expect(result.current.studioSettings).toEqual(DEFAULT_STUDIO_SETTINGS)
+    expect(app.settings()).toEqual(DEFAULT_STUDIO_SETTINGS)
 
-    await act(() => studio.notifyDataChanged())
-    expect(result.current.errorMessage).toBeNull()
-    expect(result.current.studioSettings.defaultProductivity).toBe(2.5)
+    await studio.notifyDataChanged()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(app.error()).toBeNull()
+    expect(app.settings().defaultProductivity).toBe(2.5)
   })
 
   it('次の変更通知を受けた後は、古い再読込の結果を表示しない', async () => {
     const studio = connectBackend()
-    const { result } = renderHook(useFpStudioApp)
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
+    const app = TestBed.inject(Studio)
+    await vi.waitFor(() => expect(app.loading()).toBe(false))
 
     const oldSettings = Promise.withResolvers<StudioSettings>()
     const latestSettings = Promise.withResolvers<StudioSettings>()
     studio.getSettings
       .mockReturnValueOnce(oldSettings.promise)
       .mockReturnValueOnce(latestSettings.promise)
-    await act(() => studio.notifyDataChanged())
+    await studio.notifyDataChanged()
+    await new Promise((resolve) => setTimeout(resolve))
 
-    await act(async () => {
+    {
       await studio.notifyDataChanged()
+      await new Promise((resolve) => setTimeout(resolve))
       oldSettings.resolve({ ...DEFAULT_STUDIO_SETTINGS, defaultProductivity: 2 })
       await oldSettings.promise
-    })
-    expect(result.current.studioSettings.defaultProductivity).toBe(
-      DEFAULT_STUDIO_SETTINGS.defaultProductivity
-    )
+    }
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(app.settings().defaultProductivity).toBe(DEFAULT_STUDIO_SETTINGS.defaultProductivity)
 
-    await act(async () => {
+    {
       latestSettings.resolve({ ...DEFAULT_STUDIO_SETTINGS, defaultProductivity: 3 })
       await latestSettings.promise
-    })
-    expect(result.current.studioSettings.defaultProductivity).toBe(3)
+    }
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(app.settings().defaultProductivity).toBe(3)
   })
 })
 
@@ -215,18 +222,91 @@ describe('バックエンドとの接続', () => {
     const studio = connectBackend()
     studio.listProjects.mockRejectedValue('データベースを開けません。')
 
-    const { result } = renderHook(useFpStudioApp)
+    const app = TestBed.inject(Studio)
 
-    await waitFor(() => expect(result.current.errorMessage).toBe('データベースを開けません。'))
+    await vi.waitFor(() => expect(app.error()).toBe('データベースを開けません。'))
   })
 
   it('更新状態の変化を画面に反映する', async () => {
     connectBackend()
-    const { result } = renderHook(useFpStudioApp)
-    await waitFor(() => expect(result.current.updateState).toEqual({ status: 'idle' }))
+    const app = TestBed.inject(Studio)
+    await vi.waitFor(() => expect(app.updateState()).toEqual({ status: 'idle' }))
 
-    await act(() => emit('studio:update-state-changed', { status: 'ready', version: '1.0.0' }))
+    await emit('studio:update-state-changed', { status: 'ready', version: '1.0.0' })
 
-    expect(result.current.updateState).toEqual({ status: 'ready', version: '1.0.0' })
+    expect(app.updateState()).toEqual({ status: 'ready', version: '1.0.0' })
   })
+})
+it('保存・編集・削除は選択した案件を対象とし、処理中の二重送信を防ぐ', async () => {
+  const p = project('A')
+  const calls = vi.fn((cmd: string) => {
+    switch (cmd) {
+      case 'list_projects':
+        return [p]
+      case 'get_settings':
+        return DEFAULT_STUDIO_SETTINGS
+      case 'get_update_state':
+        return { status: 'idle' }
+      case 'update_settings':
+        return { ...DEFAULT_STUDIO_SETTINGS, defaultProductivity: 2 }
+      case 'export_project_to_excel':
+        throw new Error('出力失敗')
+      case 'check_for_updates':
+        throw new Error('更新失敗')
+      default:
+        return p
+    }
+  })
+  mockIPC(calls, { shouldMockEvents: true })
+  const app = TestBed.inject(Studio)
+  expect(await app.select('A')).toBe(false)
+  await vi.waitFor(() => expect(app.loading()).toBe(false))
+  expect(await app.select('A')).toBe(true)
+  const first = app.create('A', '案件')
+  expect(await app.create('B', '')).toBe(false)
+  expect(await first).toBe(true)
+  expect(calls.mock.calls.filter(([cmd]) => cmd === 'create_project')).toHaveLength(1)
+  await app.duplicate('A')
+  await app.rename('A', 'A')
+  app.entry.name.set('テスト')
+  await app.saveEntry('A')
+  expect(app.entry.name()).toBe('')
+  const e = {
+    id: '1',
+    functionType: 'EI' as const,
+    det: 5,
+    referenceCount: 1,
+    note: '',
+    name: '入力'
+  }
+  app.entry.edit(e)
+  await app.saveEntry('A')
+  expect(app.entry.editing()).toBeNull()
+  app.entry.edit(e)
+  await app.deleteEntry('A', '2')
+  expect(app.entry.editing()).toBe('1')
+  await app.deleteEntry('A', '1')
+  expect(app.entry.editing()).toBeNull()
+  await app.saveRate('A')
+  app.defaults.value.set('2')
+  await app.saveDefault()
+  expect(app.defaults.value()).toBe('2.00')
+  expect(await app.exportExcel('A')).toBe(false)
+  expect(app.error()).toBe('出力失敗')
+  await app.update('checkForUpdates')
+  expect(app.updateState()).toEqual({ status: 'error', message: '更新失敗' })
+  expect(app.error()).toBe('出力失敗')
+  await app.remove('A')
+  expect(app.error()).toBeNull()
+  expect(calls.mock.calls.map(([cmd]) => cmd)).toEqual(
+    expect.arrayContaining([
+      'duplicate_project',
+      'rename_project',
+      'create_function_entry',
+      'update_function_entry',
+      'delete_function_entry',
+      'update_project_productivity',
+      'delete_project'
+    ])
+  )
 })

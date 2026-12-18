@@ -13,3 +13,5 @@ coverage
 reports
 test-results
 .stryker-tmp
+
+.angular

@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": false, "outDir": "./out/app", "types": [] },
+  "files": ["src/main.ts"],
+  "include": ["src/**/*.d.ts"]
+}

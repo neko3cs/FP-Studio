@@ -2,3 +2,5 @@
 mutants.out*
 playwright-report
 release-assets
+
+.angular/
