@@ -1,7 +1,10 @@
 @let state = app.updateState();
 @if (state.status !== 'idle') {
   <section class="updates" role="status">
-    <strong>アプリの更新　{{ state.version }}</strong>
+    <strong>アプリの更新</strong>
+    @if (state.version) {
+      <span>　{{ state.version }}</span>
+    }
     <p>{{ state.message ?? '状態を読み込んでいます…' }}</p>
     @if (state.progress) {
       <mat-progress-bar [value]="state.progress.percent" />

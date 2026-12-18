@@ -66,11 +66,11 @@
   }
 </div>
 <ng-template #editor>
-  <h2 mat-dialog-title>{{ target ? '名前を変更' : '新規プロジェクト' }}</h2>
+  <h2 mat-dialog-title>{{ target ? 'プロジェクト名を変更' : '新規プロジェクト' }}</h2>
   <form (submit)="$event.preventDefault(); save()">
     <mat-dialog-content>
       <mat-form-field
-        ><mat-label>プロジェクト名</mat-label
+        ><mat-label>{{ target ? '新しいプロジェクト名' : 'プロジェクト名' }}</mat-label
         ><input
           #name
           matInput
