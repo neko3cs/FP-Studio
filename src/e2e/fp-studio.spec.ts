@@ -466,6 +466,10 @@ test.describe('FP Studio 業務シナリオ', () => {
         .getByRole('button', { name: /保存|変更/ })
         .click()
       await expect(page.getByTestId('summary-project-name')).toHaveText('新名称')
+
+      const projectList = page.getByTestId('project-list')
+      await expect(projectList.getByText('新名称', { exact: true })).toBeVisible()
+      await expect(projectList.getByText('旧名称', { exact: true })).toHaveCount(0)
     })
   })
 
