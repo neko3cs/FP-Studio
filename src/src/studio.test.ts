@@ -236,77 +236,88 @@ describe('バックエンドとの接続', () => {
 
     expect(app.updateState()).toEqual({ status: 'ready', version: '1.0.0' })
   })
-})
-it('保存・編集・削除は選択した案件を対象とし、処理中の二重送信を防ぐ', async () => {
-  const p = project('A')
-  const calls = vi.fn((cmd: string) => {
-    switch (cmd) {
-      case 'list_projects':
-        return [p]
-      case 'get_settings':
-        return DEFAULT_STUDIO_SETTINGS
-      case 'get_update_state':
-        return { status: 'idle' }
-      case 'update_settings':
-        return { ...DEFAULT_STUDIO_SETTINGS, defaultProductivity: 2 }
-      case 'export_project_to_excel':
-        throw new Error('出力失敗')
-      case 'check_for_updates':
-        throw new Error('更新失敗')
-      default:
-        return p
+
+  it('保存・編集・削除は選択した案件を対象とし、処理中の二重送信を防ぐ', async () => {
+    const p = project('A')
+    const calls = vi.fn((cmd: string) => {
+      switch (cmd) {
+        case 'list_projects':
+          return [p]
+        case 'get_settings':
+          return DEFAULT_STUDIO_SETTINGS
+        case 'get_update_state':
+          return { status: 'idle' }
+        case 'update_settings':
+          return { ...DEFAULT_STUDIO_SETTINGS, defaultProductivity: 2 }
+        case 'export_project_to_excel':
+          throw new Error('出力失敗')
+        case 'check_for_updates':
+          throw new Error('更新失敗')
+        default:
+          return p
+      }
+    })
+    mockIPC(calls, { shouldMockEvents: true })
+
+    const app = TestBed.inject(Studio)
+    expect(await app.select('A')).toBe(false)
+    await vi.waitFor(() => expect(app.loading()).toBe(false))
+    expect(await app.select('A')).toBe(true)
+
+    const first = app.create('A', '案件')
+    expect(await app.create('B', '')).toBe(false)
+    expect(await first).toBe(true)
+    expect(calls.mock.calls.filter(([cmd]) => cmd === 'create_project')).toHaveLength(1)
+
+    await app.duplicate('A')
+    await app.rename('A', 'A')
+
+    app.entry.name.set('テスト')
+    await app.saveEntry('A')
+    expect(app.entry.name()).toBe('')
+
+    const e = {
+      id: '1',
+      functionType: 'EI' as const,
+      det: 5,
+      referenceCount: 1,
+      note: '',
+      name: '入力'
     }
+    app.entry.edit(e)
+    await app.saveEntry('A')
+    expect(app.entry.editing()).toBeNull()
+
+    app.entry.edit(e)
+    await app.deleteEntry('A', '2')
+    expect(app.entry.editing()).toBe('1')
+    await app.deleteEntry('A', '1')
+    expect(app.entry.editing()).toBeNull()
+
+    await app.saveRate('A')
+    app.defaults.value.set('2')
+    await app.saveDefault()
+    expect(app.defaults.value()).toBe('2.00')
+
+    expect(await app.exportExcel('A')).toBe(false)
+    expect(app.error()).toBe('出力失敗')
+
+    await app.update('checkForUpdates')
+    expect(app.updateState()).toEqual({ status: 'error', message: '更新失敗' })
+    expect(app.error()).toBe('出力失敗')
+
+    await app.remove('A')
+    expect(app.error()).toBeNull()
+    expect(calls.mock.calls.map(([cmd]) => cmd)).toEqual(
+      expect.arrayContaining([
+        'duplicate_project',
+        'rename_project',
+        'create_function_entry',
+        'update_function_entry',
+        'delete_function_entry',
+        'update_project_productivity',
+        'delete_project'
+      ])
+    )
   })
-  mockIPC(calls, { shouldMockEvents: true })
-  const app = TestBed.inject(Studio)
-  expect(await app.select('A')).toBe(false)
-  await vi.waitFor(() => expect(app.loading()).toBe(false))
-  expect(await app.select('A')).toBe(true)
-  const first = app.create('A', '案件')
-  expect(await app.create('B', '')).toBe(false)
-  expect(await first).toBe(true)
-  expect(calls.mock.calls.filter(([cmd]) => cmd === 'create_project')).toHaveLength(1)
-  await app.duplicate('A')
-  await app.rename('A', 'A')
-  app.entry.name.set('テスト')
-  await app.saveEntry('A')
-  expect(app.entry.name()).toBe('')
-  const e = {
-    id: '1',
-    functionType: 'EI' as const,
-    det: 5,
-    referenceCount: 1,
-    note: '',
-    name: '入力'
-  }
-  app.entry.edit(e)
-  await app.saveEntry('A')
-  expect(app.entry.editing()).toBeNull()
-  app.entry.edit(e)
-  await app.deleteEntry('A', '2')
-  expect(app.entry.editing()).toBe('1')
-  await app.deleteEntry('A', '1')
-  expect(app.entry.editing()).toBeNull()
-  await app.saveRate('A')
-  app.defaults.value.set('2')
-  await app.saveDefault()
-  expect(app.defaults.value()).toBe('2.00')
-  expect(await app.exportExcel('A')).toBe(false)
-  expect(app.error()).toBe('出力失敗')
-  await app.update('checkForUpdates')
-  expect(app.updateState()).toEqual({ status: 'error', message: '更新失敗' })
-  expect(app.error()).toBe('出力失敗')
-  await app.remove('A')
-  expect(app.error()).toBeNull()
-  expect(calls.mock.calls.map(([cmd]) => cmd)).toEqual(
-    expect.arrayContaining([
-      'duplicate_project',
-      'rename_project',
-      'create_function_entry',
-      'update_function_entry',
-      'delete_function_entry',
-      'update_project_productivity',
-      'delete_project'
-    ])
-  )
 })

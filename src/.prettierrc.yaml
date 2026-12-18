@@ -2,8 +2,3 @@ singleQuote: true
 semi: false
 printWidth: 100
 trailingComma: none
-
-overrides:
-  - files: 'src/components/*.html'
-    options:
-      parser: angular

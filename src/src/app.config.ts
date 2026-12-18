@@ -5,6 +5,7 @@ import {
   provideBrowserGlobalErrorListeners
 } from '@angular/core'
 import { Errors } from './errors'
+
 export const appConfig: ApplicationConfig = {
   providers: [
     {
