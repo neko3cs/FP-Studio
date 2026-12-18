@@ -1,6 +1,10 @@
 import { defineConfig } from 'vitest/config'
 
 const setupFiles = ['./src/test/setup.ts']
+const featureFormTests = [
+  'src/features/projects/project-form.test.ts',
+  'src/features/measurement/entry-form.test.ts'
+]
 
 export default defineConfig({
   test: {
@@ -10,7 +14,14 @@ export default defineConfig({
           name: 'unit',
           environment: 'jsdom',
           setupFiles,
-          include: ['src/domain/**/*.test.ts', 'src/*.test.ts', 'scripts/**/*.test.ts']
+          include: [
+            'src/domain/**/*.test.ts',
+            'src/errors.test.ts',
+            'src/productivity-form.test.ts',
+            'src/studio.test.ts',
+            ...featureFormTests,
+            'scripts/**/*.test.ts'
+          ]
         }
       },
       {
@@ -18,7 +29,8 @@ export default defineConfig({
           name: 'integration',
           environment: 'jsdom',
           setupFiles,
-          include: ['src/commands/**/*.test.ts', 'src/components/**/*.test.ts']
+          include: ['src/commands/**/*.test.ts', 'src/shell.test.ts', 'src/features/**/*.test.ts'],
+          exclude: featureFormTests
         }
       }
     ],
@@ -30,9 +42,10 @@ export default defineConfig({
         'src/domain/fp.ts',
         'src/commands/*.ts',
         'src/rendererErrorUtils.ts',
-        'src/forms.ts',
+        'src/productivity-form.ts',
         'src/studio.ts',
-        'src/components/*.ts',
+        'src/shell.ts',
+        'src/features/**/*.ts',
         'src/errors.ts'
       ],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],

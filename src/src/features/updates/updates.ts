@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatProgressBarModule } from '@angular/material/progress-bar'
-import { Studio } from '../studio'
+import { Studio } from '../../studio'
 
 @Component({
   selector: 'app-updates',

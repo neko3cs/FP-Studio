@@ -2,7 +2,8 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import * as api from './commands/studio'
 import * as updates from './commands/update'
 import { DEFAULT_STUDIO_SETTINGS, type ProjectDetail, type ProjectSummary } from './domain/fp'
-import { EntryForm, ProductivityForm } from './forms'
+import { EntryForm } from './features/measurement/entry-form'
+import { ProductivityForm } from './productivity-form'
 import { normalizeError } from './rendererErrorUtils'
 
 @Injectable({ providedIn: 'root' })

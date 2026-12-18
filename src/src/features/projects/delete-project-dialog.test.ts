@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing'
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ProjectSummary } from '../domain/fp'
-import { Studio } from '../studio'
+import type { ProjectSummary } from '../../domain/fp'
+import { Studio } from '../../studio'
 import { DeleteProjectDialog } from './delete-project-dialog'
 
 const targetProject: ProjectSummary = {

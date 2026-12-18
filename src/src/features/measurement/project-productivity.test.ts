@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ProductivityForm } from '../forms'
+import { ProductivityForm } from '../../productivity-form'
 import { ProjectProductivity } from './project-productivity'
 
 afterEach(() => {

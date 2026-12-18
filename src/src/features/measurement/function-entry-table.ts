@@ -1,7 +1,7 @@
 import { Component, EventEmitter, inject, Input, Output } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
-import type { FunctionEntry } from '../domain/fp'
+import type { FunctionEntry } from '../../domain/fp'
 import { NoteDetailDialog } from './note-detail-dialog'
 
 @Component({

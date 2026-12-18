@@ -1,9 +1,9 @@
 import { signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_STUDIO_SETTINGS } from '../domain/fp'
-import { ProductivityForm } from '../forms'
-import { Studio } from '../studio'
+import { DEFAULT_STUDIO_SETTINGS } from '../../domain/fp'
+import { ProductivityForm } from '../../productivity-form'
+import { Studio } from '../../studio'
 import { Settings } from './settings'
 
 afterEach(() => {

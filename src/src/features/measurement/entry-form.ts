@@ -6,37 +6,7 @@ import {
   type FunctionEntry,
   type FunctionType,
   type StudioSettings
-} from './domain/fp'
-
-export class ProjectForm {
-  readonly name = signal('')
-  readonly description = signal('')
-  readonly canSubmit = computed(() => this.name().trim().length > 0)
-}
-
-export class ProductivityForm {
-  private readonly baseline = signal('')
-  readonly value = signal('')
-
-  constructor(initial: number) {
-    this.reset(initial)
-  }
-
-  readonly canSubmit = computed(() => {
-    const v = Number(this.value())
-    return Number.isFinite(v) && v > 0 && this.value() !== this.baseline()
-  })
-
-  reset(value: number): void {
-    this.baseline.set(value.toFixed(2))
-    this.value.set(this.baseline())
-  }
-
-  sync(value: number): void {
-    if (this.value() === this.baseline()) this.reset(value)
-    else this.baseline.set(value.toFixed(2))
-  }
-}
+} from '../../domain/fp'
 
 export class EntryForm {
   readonly name = signal('')

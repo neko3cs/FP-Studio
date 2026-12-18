@@ -7,8 +7,8 @@ import {
   FUNCTION_TYPES,
   resolveDifficultyRules,
   resolveWeightTable
-} from '../domain/fp'
-import { Studio } from '../studio'
+} from '../../domain/fp'
+import { Studio } from '../../studio'
 
 @Component({
   selector: 'app-settings',

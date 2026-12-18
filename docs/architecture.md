@@ -77,7 +77,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 - `fp-studio-core` は Tauri・WebView・CLI 引数解析に依存しない。`services/` は SQL を直接書かず、`repositories/` 経由で永続化する
 - `fp-studio-core` の `domain/` はどの層にも依存しない
 - `fp-studio-cli` は `fp-studio-core` のみに依存し、`src-tauri` や GUI 関連クレートを一切参照しない
-- 新しい機能は `fp-studio-core`（`domain` → `repositories` → `services`）→ `src-tauri/src/commands/`（および必要なら `fp-studio-cli`）→ フロントエンド（`commands/` → `hooks/` → `components/`）の順で実装する
+- 新しい機能は `fp-studio-core`（`domain` → `repositories` → `services`）→ `src-tauri/src/commands/`（および必要なら `fp-studio-cli`）→ フロントエンド（`commands/` → `studio.ts` → `features/`）の順で実装する
 
 ### 不変条件・境界
 

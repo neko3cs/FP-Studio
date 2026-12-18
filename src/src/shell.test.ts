@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing'
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_STUDIO_SETTINGS } from '../domain/fp'
-import { Errors } from '../errors'
+import { DEFAULT_STUDIO_SETTINGS } from './domain/fp'
+import { Errors } from './errors'
 import { Shell } from './shell'
 
 afterEach(async () => {

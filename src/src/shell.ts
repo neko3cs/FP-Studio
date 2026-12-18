@@ -1,10 +1,10 @@
 import { Component, inject, signal } from '@angular/core'
-import { Errors } from '../errors'
-import { Studio } from '../studio'
-import { Measurement } from './measurement'
-import { Projects } from './projects'
-import { Settings } from './settings'
-import { Updates } from './updates'
+import { Errors } from './errors'
+import { Measurement } from './features/measurement/measurement'
+import { Projects } from './features/projects/projects'
+import { Settings } from './features/settings/settings'
+import { Updates } from './features/updates/updates'
+import { Studio } from './studio'
 
 @Component({
   selector: 'app-root',

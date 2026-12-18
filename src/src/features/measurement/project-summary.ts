@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
-import type { ProjectDetail } from '../domain/fp'
+import type { ProjectDetail } from '../../domain/fp'
 
 @Component({
   selector: 'app-project-summary',

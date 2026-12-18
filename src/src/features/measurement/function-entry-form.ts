@@ -3,8 +3,8 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatInputModule } from '@angular/material/input'
-import { FUNCTION_TYPES } from '../domain/fp'
-import type { EntryForm } from '../forms'
+import { FUNCTION_TYPES } from '../../domain/fp'
+import type { EntryForm } from './entry-form'
 import { FunctionHelpDialog, type FunctionHelpTopic } from './function-help-dialog'
 
 @Component({

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ProjectDetail } from '../domain/fp'
+import type { ProjectDetail } from '../../domain/fp'
 import { ProjectSummarySection } from './project-summary'
 
 const sampleProject: ProjectDetail = {

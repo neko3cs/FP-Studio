@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing'
 import { MatDialog } from '@angular/material/dialog'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { FunctionEntry } from '../domain/fp'
+import type { FunctionEntry } from '../../domain/fp'
 import { FunctionEntryTable } from './function-entry-table'
 import { NoteDetailDialog } from './note-detail-dialog'
 

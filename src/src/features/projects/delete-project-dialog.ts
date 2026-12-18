@@ -1,8 +1,8 @@
 import { Component, inject } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog'
-import type { ProjectSummary } from '../domain/fp'
-import { Studio } from '../studio'
+import type { ProjectSummary } from '../../domain/fp'
+import { Studio } from '../../studio'
 
 @Component({
   selector: 'app-delete-project-dialog',

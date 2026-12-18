@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core'
-import type { FunctionEntry } from '../domain/fp'
-import { Studio } from '../studio'
+import type { FunctionEntry } from '../../domain/fp'
+import { Studio } from '../../studio'
 import { EmptyProjectState } from './empty-project-state'
 import { FunctionEntryForm } from './function-entry-form'
 import { FunctionEntryTable } from './function-entry-table'

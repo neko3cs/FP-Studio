@@ -1,8 +1,8 @@
 import { signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { UpdateState } from '../commands/update'
-import { Studio } from '../studio'
+import type { UpdateState } from '../../commands/update'
+import { Studio } from '../../studio'
 import { Updates } from './updates'
 
 afterEach(() => {

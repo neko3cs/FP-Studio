@@ -19,7 +19,9 @@
     "!src/commands/*.test.ts",
     "src/errors.ts",
     "src/rendererErrorUtils.ts",
-    "src/forms.ts"
+    "src/productivity-form.ts",
+    "src/features/projects/project-form.ts",
+    "src/features/measurement/entry-form.ts"
   ],
   "ignorePatterns": [
     "coverage",
