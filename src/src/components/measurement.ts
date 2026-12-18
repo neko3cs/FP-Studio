@@ -1,31 +1,59 @@
-import { Component, inject, signal, type TemplateRef } from '@angular/core'
+import { Component, inject, signal } from '@angular/core'
+import type { FunctionEntry } from '../domain/fp'
 import { Studio } from '../studio'
-import { MatButtonModule } from '@angular/material/button'
-import { MatInputModule } from '@angular/material/input'
-import { MatFormFieldModule } from '@angular/material/form-field'
-import { MatDialogModule } from '@angular/material/dialog'
-import { MatDialog } from '@angular/material/dialog'
-import { FUNCTION_TYPES } from '../domain/fp'
+import { EmptyProjectState } from './empty-project-state'
+import { FunctionEntryForm } from './function-entry-form'
+import { FunctionEntryTable } from './function-entry-table'
+import { ProjectProductivity } from './project-productivity'
+import { ProjectSummarySection } from './project-summary'
+
 @Component({
   selector: 'app-measurement',
-  imports: [MatButtonModule, MatInputModule, MatFormFieldModule, MatDialogModule],
-  templateUrl: './measurement.html'
+  imports: [
+    EmptyProjectState,
+    FunctionEntryForm,
+    FunctionEntryTable,
+    ProjectProductivity,
+    ProjectSummarySection
+  ],
+  template: `
+    @if (app.selected(); as p) {
+      <app-project-summary
+        [project]="p"
+        [busy]="app.busy()"
+        (exportExcel)="app.exportExcel(p.id)"
+      />
+      <app-project-productivity
+        [productivity]="p.productivity"
+        [form]="app.rate"
+        [busy]="app.busy()"
+        (save)="app.saveRate(p.id)"
+      />
+      <app-function-entry-form
+        [projectName]="p.name"
+        [form]="app.entry"
+        [busy]="app.busy()"
+        [expanded]="expanded()"
+        (expandedChange)="expanded.set($event)"
+        (save)="app.saveEntry(p.id)"
+      />
+      <app-function-entry-table
+        [entries]="p.entries"
+        [busy]="app.busy()"
+        (edit)="startEdit($event)"
+        (remove)="app.deleteEntry(p.id, $event)"
+      />
+    } @else {
+      <app-empty-project-state />
+    }
+  `
 })
 export class Measurement {
   readonly app = inject(Studio)
-  readonly f = this.app.entry
-  readonly types = FUNCTION_TYPES
   readonly expanded = signal(true)
-  readonly rates = signal(false)
-  readonly dialog = inject(MatDialog)
-  readonly help = signal('')
-  readonly note = signal('')
-  show(template: TemplateRef<unknown>, key: string): void {
-    this.help.set(key)
-    this.dialog.open(template, { width: '540px' })
-  }
-  changeType(value: string): void {
-    const type = this.types.find((t) => t === value)
-    if (type) this.f.type.set(type)
+
+  startEdit(entry: FunctionEntry): void {
+    this.expanded.set(true)
+    this.app.entry.edit(entry)
   }
 }
