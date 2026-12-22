@@ -187,7 +187,9 @@ export function resolveWeightTable(table?: unknown): WeightTable {
   return FUNCTION_TYPES.reduce<WeightTable>((acc, type) => {
     const defaultRow = DEFAULT_WEIGHT_TABLE[type]
     const customRow = candidateTable?.[type] as
-      Partial<Record<ComplexityLevel, unknown>> | null | undefined
+      | Partial<Record<ComplexityLevel, unknown>>
+      | null
+      | undefined
 
     acc[type] = COMPLEXITY_LEVELS.reduce<Record<ComplexityLevel, number>>(
       (rowAcc, level) => {

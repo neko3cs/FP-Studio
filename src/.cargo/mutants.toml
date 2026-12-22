@@ -6,7 +6,7 @@ examine_globs = [
   "crates/fp-studio-core/src/services/**/*.rs",
   "crates/fp-studio-core/src/repositories/**/*.rs",
   "crates/fp-studio-core/src/database/**/*.rs",
-  "crates/fp-studio-core/src/update/**/*.rs",
+  "crates/fp-studio-core/src/update/**/*.rs"
 ]
 # コアのテストだけで検出する。
 additional_cargo_args = ["--locked"]
