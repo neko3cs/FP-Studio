@@ -49,7 +49,7 @@ Thresholds live only in `vitest.config.ts` and `stryker.config.json` (Rust mutat
 
 CI design is documented in `docs/tests.md` under 「CI での実行」.
 
-- CI's format check covers workflow files too: `pnpm exec prettier --check . ../.github` (fix with `--write`). Plain `pnpm format` does not touch `../.github`.
+- Run `pnpm format:check` from `src/` to check both `src/` and `.github/` with Oxfmt. Run `pnpm format` to fix both.
 - `gh workflow run` only works once the workflow exists on the default branch.
 - Coverage, mutation reports and E2E traces are in each run's Artifacts (kept 7 days).
 

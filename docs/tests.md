@@ -60,7 +60,7 @@
 | モジュール間結合テスト（TypeScript） | `src/commands/` の IPC 呼び出し契約、Fluent UI コンポーネントの表示分岐と操作可否 | Vitest（`integration` プロジェクト）+ Testing Library（jsdom） |
 | ミューテーションテスト（TypeScript） | TypeScript の純粋ロジックのテスト強度 | Stryker（Vitest ランナー） |
 | システムテスト | Vite 上の React を Tauri IPC モックに接続した業務シナリオ（`docs/scenarios/`）の通し検証、配布物同梱 CLI の検証 | Playwright（Chromium）、`check-unix-packages.cjs` / `check-windows-installer.ps1` |
-| 静的検査 | 書式・静的解析・型・ドキュメント検査・ビルド | Prettier、`cargo fmt`、ESLint、`cargo check`、`cargo clippy`、`cargo doc`、TypeScript |
+| 静的検査 | 書式・静的解析・型・ドキュメント検査・ビルド | Oxfmt、`cargo fmt`、Oxlint、`cargo check`、`cargo clippy`、`cargo doc`、TypeScript |
 | セキュリティ検証 | 依存ライブラリの既知脆弱性監査 | `cargo audit`、`pnpm audit` |
 
 - テスト名は、TypeScript の `describe` / `it` をすべて日本語の自然文で書き、入れ子の `describe` で機能・操作ごとに束ねる。Rust のテスト関数は検証対象と条件が読める関数名にする（[コーディングルール定義](architecture.md#コーディングルール定義)）。テストスイートが仕様書として読めることを狙っている
@@ -123,8 +123,8 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 
 | # | 種類 | 採否 | ツール・指標 | 基準（正本） |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | フォーマット | 採用 | Prettier（アプリと `.github/`）、`cargo fmt --check` | 差分が無い（Prettier 設定、`rustfmt` 既定、Makefile、Tests ワークフロー） |
-| 2 | Lint（型チェック・ビルドを含む） | 採用 | ESLint、`tsc --noEmit`、`cargo check --workspace --all-targets`、`cargo clippy --workspace --all-targets`、`cargo doc --workspace --no-deps`、フロントエンドのビルド（`vite build`） | ESLint の警告・エラーが 0 件、型検査が通る、`cargo check` が通る、clippy の警告が 0 件（`-D warnings`）、`cargo doc` の警告が 0 件（`RUSTDOCFLAGS="-D warnings"`）、ビルドが通る（ESLint 設定、`tsconfig.json`、Makefile） |
+| 1 | フォーマット | 採用 | Oxfmt（アプリと `.github/`）、`cargo fmt --check` | 差分が無い（Oxfmt 設定、`rustfmt` 既定、Makefile、Tests ワークフロー） |
+| 2 | Lint（型チェック・ビルドを含む） | 採用 | Oxlint、`tsc --noEmit`、`cargo check --workspace --all-targets`、`cargo clippy --workspace --all-targets`、`cargo doc --workspace --no-deps`、フロントエンドのビルド（`vite build`） | Oxlint の警告・エラーが 0 件、型検査が通る、`cargo check` が通る、clippy の警告が 0 件（`-D warnings`）、`cargo doc` の警告が 0 件（`RUSTDOCFLAGS="-D warnings"`）、ビルドが通る（型情報を使う Oxlint 設定（`oxlint-tsgolint`、`.oxlintrc.json`）、`tsconfig.json`、Makefile） |
 | 3 | 単体テスト | 採用 | `cargo test`（`proptest` を含む）、Vitest の `unit` プロジェクト（fast-check を含む）、Vitest カバレッジ（v8・4. と合算計測） | すべて成功する。Windows / macOS / Linux のいずれでも成功する。TypeScript の対象ファイルはモジュール間結合テストと合算した**分岐カバレッジ**が閾値以上（`vitest.config.ts` の `coverage.thresholds`）。Rust のカバレッジ指標は設けない |
 | 4 | モジュール間結合テスト | 採用 | `cargo test` の結合テスト（実 SQLite・Tauri コマンド登録と IPC 契約・CLI バイナリ・`.xlsx` の展開）、Vitest の `integration` プロジェクト（`src/commands/` の呼び出し契約・コンポーネント）、Vitest カバレッジ（v8・3. と合算計測） | すべて成功する。TypeScript の対象ファイルは単体テストと合算した**分岐カバレッジ**が閾値以上（`vitest.config.ts` の `coverage.include` / `thresholds`、各クレートの `tests/`） |
 | 5 | ソフトウェア間結合テスト | 対象外 | — | 業務データを送受信する外部ソフトウェア連携が存在せず、唯一の外部通信である GitHub Releases 更新フィードはトレイト差し替えによる単体テストとリリース時確認で担保する方針のため対象外 |
@@ -149,7 +149,7 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 
 | ジョブ | 環境 | 検証内容 |
 | :--- | :--- | :--- |
-| format / lint / typecheck / pbt | Ubuntu 24.04 | Prettier・`cargo fmt`、ESLint、型検査、TypeScript の PBT |
+| format / lint / typecheck / pbt | Ubuntu 24.04 | Oxfmt・`cargo fmt`、Oxlint、型検査、TypeScript の PBT |
 | rust（check・clippy・doc・test） | Ubuntu 24.04 / Windows 2025 / macOS 15 | `cargo check`・`cargo clippy`・`cargo doc` と `cargo test --workspace`（実 SQLite・IPC 契約の結合テスト・`proptest` を含む） |
 | unit | Ubuntu 24.04 / Windows 2025 / macOS 15 | Vitest の全単体・結合テストとカバレッジ（PBT を含む） |
 | mutation（ts / rust） | Ubuntu 24.04 | Stryker（TypeScript）と `cargo-mutants`（Rust）による変異テスト |

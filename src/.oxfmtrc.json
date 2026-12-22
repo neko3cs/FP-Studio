@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "semi": false,
+  "printWidth": 100,
+  "trailingComma": "none",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "dist",
+    "out",
+    "target",
+    "mutants.out*",
+    "playwright-report",
+    "src-tauri/gen",
+    "src-tauri/binaries",
+    "release-assets",
+    "pnpm-lock.yaml",
+    "LICENSE.md",
+    "tsconfig.json",
+    "coverage",
+    "reports",
+    "test-results",
+    ".stryker-tmp"
+  ]
+}

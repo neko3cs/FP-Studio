@@ -37,13 +37,13 @@ format:
 	cd src && $(CARGO) fmt --all
 
 format-check:
-	cd src && $(PNPM) exec prettier --check . ../.github
+	cd src && $(PNPM) format:check
 
 cargo-fmt-check:
 	cd src && $(CARGO) fmt --all --check
 
 lint:
-	cd src && $(PNPM) lint --max-warnings 0 --no-cache
+	cd src && $(PNPM) lint
 
 # tauri::generate_context! はビルド済みのフロントエンド (src/dist) を必要とする。
 cargo-check cargo-clippy cargo-doc cargo-test: build-web

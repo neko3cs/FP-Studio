@@ -46,11 +46,11 @@ jobs:
       - name: Check formatting
         if: matrix.check == 'format'
         run: |
-          pnpm exec prettier --check . ../.github
+          pnpm format:check
           cargo fmt --all --check
       - name: Lint
         if: matrix.check == 'lint'
-        run: pnpm lint --max-warnings 0
+        run: pnpm lint
       - name: Type check
         if: matrix.check == 'typecheck'
         run: pnpm typecheck
