@@ -3,7 +3,13 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { invokeCommand } from './invoke'
 
 export type UpdateStatus =
-  'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'manual' | 'error'
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'ready'
+  | 'manual'
+  | 'error'
 
 export interface UpdateProgress {
   percent: number

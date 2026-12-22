@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["release-*"]
+    tags: ['release-*']
   # Manual run from the Actions tab: tags main's HEAD as release-<package.json version>.
   workflow_dispatch:
 

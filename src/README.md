@@ -41,7 +41,9 @@ cargo run -p fp-studio-cli -- --help
 
 ## 検証
 
-書式・lint・型だけを確認するには、リポジトリのルートで `make check` を実行します。整形によるファイルの書き換えは行いません。実装後の品質ゲート全体は以下で実行します。
+`src/` で `pnpm lint` を実行すると、Oxlint が型情報を使って検査します。`pnpm format:check` は Oxfmt で `src/` と `.github/` の書式を確認し、`pnpm format` は両方を整形します。
+
+書式・静的解析・型などをまとめて確認するには、リポジトリのルートで `make check` を実行します。整形によるファイルの書き換えは行いません。実装後の品質ゲート全体は以下で実行します。
 
 ```bash
 make quality
