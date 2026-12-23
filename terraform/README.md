@@ -9,6 +9,19 @@ State は R2 バケット `neko3cs-terraform-state` の `fp-studio/terraform.tfs
 - Cloudflare API トークン: `neko3cs.net` ゾーンの DNS 編集
 - R2 API トークン: `neko3cs-terraform-state` バケットのオブジェクト読み書き
 
+## 公開と停止の順序
+
+`CNAME` だけが残ると、第三者が自分の GitHub Pages に `fp-studio.neko3cs.net` を設定し、サブドメインを乗っ取るおそれがあります。次の順序を守ってください。
+
+公開するとき:
+
+1. GitHub アカウントの Settings > Pages で、`neko3cs.net` が検証済みであることを確認する。検証用の TXT レコード `_github-pages-challenge-neko3cs.neko3cs.net` は `neko3cs/neko3csnet-infra` で管理しており、検証後も消さない
+2. リポジトリの Settings > Pages で、Source を「GitHub Actions」にし、Custom domain に `fp-studio.neko3cs.net` を設定する（GitHub Actions で公開する場合、`site/CNAME` だけでは設定されない）
+3. 下の「適用手順」で `CNAME` を適用する
+4. DNS の確認と証明書の発行が終わったら「Enforce HTTPS」を有効にする
+
+停止するときは、先に `CNAME` を削除してから、Custom domain の解除や GitHub Pages の無効化を行います。
+
 ## 適用手順
 
 リポジトリのルートで実行します。
@@ -32,11 +45,3 @@ terraform -chdir=terraform apply
 unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 rm -f terraform/backend.hcl
 ```
-
-## GitHub Pages の設定（初回のみ）
-
-リポジトリの Settings > Pages で設定します。
-
-1. Source を「GitHub Actions」にする
-2. Custom domain に `fp-studio.neko3cs.net` を設定する（GitHub Actions で公開する場合、`site/CNAME` だけでは設定されない）
-3. DNS の確認と証明書の発行が終わったら「Enforce HTTPS」を有効にする
