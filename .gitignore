@@ -180,3 +180,11 @@ reports
 
 # Claude Code worktrees (local checkouts, not repo content)
 .claude/worktrees/
+
+# Terraform（.terraform.lock.hcl は管理する）
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+terraform/backend.hcl

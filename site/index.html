@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FP Studio | ファンクション・ポイント法の見積りアプリ</title>
+    <meta
+      name="description"
+      content="FP Studio は、IFPUG のファンクション・ポイント法でソフトウェアの規模を見積もるデスクトップアプリです。Windows、macOS、Linux で使えます。"
+    />
+    <link rel="canonical" href="https://fp-studio.neko3cs.net/" />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <meta name="theme-color" content="#1257d6" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FP Studio" />
+    <meta property="og:title" content="FP Studio — Estimate, purely." />
+    <meta
+      property="og:description"
+      content="IFPUG のファンクション・ポイント法でソフトウェアの規模を見積もるデスクトップアプリ"
+    />
+    <meta property="og:url" content="https://fp-studio.neko3cs.net/" />
+    <meta property="og:image" content="https://fp-studio.neko3cs.net/icon.png" />
+    <meta name="twitter:card" content="summary" />
+    <style>
+      :root {
+        --blue: #1257d6;
+        --ink: #0e2444;
+        --graphite: #4b5d78;
+        --wash: #e7f0fc;
+        --line: #bccde4;
+        --latin: 'Avenir Next', Avenir, 'Century Gothic', 'Segoe UI', sans-serif;
+        --body: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', sans-serif;
+        --mono: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        background: #fff;
+        color: var(--ink);
+        font-family: var(--body);
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+      }
+
+      a {
+        color: var(--blue);
+        text-underline-offset: 0.2em;
+      }
+
+      a:focus-visible,
+      pre:focus-visible {
+        outline: 3px solid currentcolor;
+        outline-offset: 3px;
+      }
+
+      .wrap {
+        width: min(100% - 2.5rem, 70rem);
+        margin-inline: auto;
+      }
+
+      h2 {
+        font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem);
+        line-height: 1.4;
+        text-wrap: balance;
+        word-break: auto-phrase;
+      }
+
+      h3 {
+        font-size: 1.125rem;
+        line-height: 1.5;
+      }
+
+      .hero {
+        background: var(--blue);
+        color: #fff;
+        padding-bottom: clamp(9rem, 22vw, 18rem);
+      }
+
+      .hero a {
+        color: #fff;
+      }
+
+      .bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-block: 1.25rem;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        font: 600 1.125rem var(--latin);
+      }
+
+      .intro {
+        padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(2.5rem, 5vw, 4rem);
+      }
+
+      h1 {
+        font: 600 clamp(2.75rem, 1rem + 8.2vw, 7rem) / 1 var(--latin);
+        letter-spacing: -0.035em;
+      }
+
+      .lead {
+        max-width: 36em;
+        margin-top: 1.5rem;
+        font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem 1.75rem;
+        margin-top: 2rem;
+      }
+
+      .hero .button {
+        padding: 0.8rem 1.6rem;
+        border-radius: 0.375rem;
+        background: #fff;
+        color: var(--blue);
+        font-weight: 600;
+        text-decoration: none;
+      }
+
+      .hero .button:hover {
+        background: var(--wash);
+      }
+
+      /* 1 目盛り = 1 FP。各機能の長さは --fp に比例する */
+      .ruler {
+        display: flex;
+        padding: 0;
+        border: 1px solid #fff;
+        background: repeating-linear-gradient(90deg, #fff 0 1px, transparent 1px calc(100% / 35))
+          top / 100% 0.75rem no-repeat;
+        list-style: none;
+        animation: measure 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      }
+
+      .ruler li {
+        display: flex;
+        flex: var(--fp) 1 0;
+        flex-direction: column;
+        min-width: 0;
+        padding-block: 1.375rem 0.75rem;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        word-break: auto-phrase;
+      }
+
+      /* li に左右の padding を付けると、幅が FP に比例しなくなる */
+      .ruler li > * {
+        padding-inline: 0.625rem;
+      }
+
+      .ruler li + li {
+        box-shadow: -1px 0 #fff;
+      }
+
+      .ruler strong {
+        margin-top: auto;
+        padding-top: 0.5rem;
+        font: 600 1.75rem/1.1 var(--latin);
+      }
+
+      .total {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.25rem 1.5rem;
+        margin-top: 0.75rem;
+        font-size: 0.9375rem;
+      }
+
+      .total strong {
+        font: 600 1.5rem var(--latin);
+      }
+
+      @keyframes measure {
+        from {
+          clip-path: inset(0 100% 0 0);
+        }
+        to {
+          clip-path: inset(-1px);
+        }
+      }
+
+      .shot {
+        margin-top: calc(-1 * clamp(6rem, 18vw, 15rem));
+      }
+
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 0.625rem;
+        box-shadow: 0 1.5rem 3.5rem -1.5rem rgb(14 36 68 / 45%);
+      }
+
+      section {
+        padding-block: clamp(3.5rem, 8vw, 6.5rem);
+      }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2.5rem clamp(2rem, 6vw, 5rem);
+        margin-top: 2.5rem;
+      }
+
+      .note h3 + p {
+        margin-top: 0.375rem;
+      }
+
+      .features p,
+      .steps p {
+        margin-top: 0.375rem;
+        color: var(--graphite);
+      }
+
+      .wash {
+        background: var(--wash);
+      }
+
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 2rem;
+        margin-top: 2.5rem;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+
+      .steps li {
+        counter-increment: step;
+      }
+
+      .steps li::before {
+        content: counter(step);
+        color: var(--blue);
+        font: 600 2.5rem/1.2 var(--latin);
+      }
+
+      table {
+        width: 100%;
+        margin-top: 2rem;
+        border-collapse: collapse;
+        text-align: left;
+      }
+
+      th,
+      td {
+        padding: 0.875rem 1rem 0.875rem 0;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+
+      .note {
+        max-width: 46em;
+        margin-top: 2rem;
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: 0.875em;
+      }
+
+      pre {
+        margin-top: 1rem;
+        padding: 1rem 1.25rem;
+        overflow-x: auto;
+        border-radius: 0.375rem;
+        background: var(--ink);
+        color: #fff;
+        overflow-wrap: normal;
+      }
+
+      .cli {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2rem clamp(2rem, 6vw, 5rem);
+      }
+
+      .cli p {
+        margin-top: 1rem;
+      }
+
+      footer {
+        padding-block: 2.5rem;
+        border-top: 1px solid var(--line);
+      }
+
+      footer ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 2rem;
+        padding: 0;
+        list-style: none;
+      }
+
+      @media (max-width: 48rem) {
+        .features,
+        .steps,
+        .cli {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        .steps li {
+          display: grid;
+          grid-template-columns: 3rem 1fr;
+        }
+
+        .steps li::before {
+          grid-row: span 2;
+        }
+
+        /* 狭い画面では定規を縦に置く */
+        .ruler {
+          flex-direction: column;
+          height: 32rem;
+          background: repeating-linear-gradient(#fff 0 1px, transparent 1px calc(100% / 35)) left /
+            0.75rem 100% no-repeat;
+          animation-name: measure-down;
+        }
+
+        .ruler li {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+          gap: 1rem;
+          min-height: 0;
+          padding: 0 1rem 0 1.75rem;
+        }
+
+        .ruler li > * {
+          padding-inline: 0;
+        }
+
+        .ruler li + li {
+          box-shadow: 0 -1px #fff;
+        }
+
+        .ruler strong {
+          margin: 0;
+          padding-top: 0;
+        }
+      }
+
+      @keyframes measure-down {
+        from {
+          clip-path: inset(0 0 100%);
+        }
+        to {
+          clip-path: inset(-1px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+
+        .ruler {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="bar">
+          <span class="brand"><img src="icon.png" alt="" width="36" height="36" />FP Studio</span>
+          <a href="https://github.com/neko3cs/FP-Studio">GitHub</a>
+        </div>
+
+        <div class="intro">
+          <h1>Estimate, purely.</h1>
+          <p class="lead">
+            FP Studio は、IFPUG
+            のファンクション・ポイント法でソフトウェアの規模を見積もるデスクトップアプリです。機能ごとに項目数を入力すると、難易度と
+            FP、概算工数がまとまります。
+          </p>
+          <div class="actions">
+            <a class="button" href="https://github.com/neko3cs/FP-Studio/releases/latest"
+              >最新版をダウンロード</a
+            >
+            <a href="#install">対応 OS と導入方法</a>
+          </div>
+        </div>
+
+        <ul class="ruler" aria-label="見積りの例。機能ごとの FP">
+          <li style="--fp: 5"><span>請求書発行</span><strong>5</strong></li>
+          <li style="--fp: 5"><span>外部会計仕訳連携データ</span><strong>5</strong></li>
+          <li style="--fp: 4"><span>受注履歴照会</span><strong>4</strong></li>
+          <li style="--fp: 7"><span>月次売上集計帳票</span><strong>7</strong></li>
+          <li style="--fp: 10"><span>顧客マスタ</span><strong>10</strong></li>
+          <li style="--fp: 4"><span>受注登録</span><strong>4</strong></li>
+        </ul>
+        <p class="total">
+          <span>見積りの例「販売管理システム刷新」。1 目盛りが 1 FP です。</span>
+          <strong>35 UFP</strong>
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap shot">
+        <img
+          src="screenshot.webp"
+          width="2000"
+          height="1206"
+          alt="FP Studio の画面。左にプロジェクトの一覧、右に合計 UFP と概算工数、機能の入力フォーム、登録済み機能の表が並ぶ"
+        />
+      </div>
+
+      <section class="wrap">
+        <h2>数えることに集中できる見積り</h2>
+        <div class="features">
+          <div>
+            <h3>難易度と UFP を自動で算出</h3>
+            <p>
+              機能の種類と DET、FTR または RET を入力すると、IFPUG
+              の標準ルールで難易度を判定し、未調整ファンクション・ポイント（UFP）を集計します。
+            </p>
+          </div>
+          <div>
+            <h3>データは手元に保存</h3>
+            <p>
+              見積りデータはパソコン内の SQLite
+              に保存し、外部へ送信しません。通信するのはアプリの更新を確認するときだけで、オフラインでも見積もれます。
+            </p>
+          </div>
+          <div>
+            <h3>数式の入った Excel に出力</h3>
+            <p>
+              計算結果だけでなく数式ごと書き出します。受け取った人が、Excel
+              の上で見積りの根拠をたどれます。
+            </p>
+          </div>
+          <div>
+            <h3>概算工数もその場で確認</h3>
+            <p>
+              1 FP あたりの生産性を設定すると、UFP
+              から工数を計算します。生産性を変えれば、工数だけが再計算されます。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div class="wash">
+        <section class="wrap">
+          <h2>使い方は 4 ステップ</h2>
+          <ol class="steps">
+            <li>
+              <h3>プロジェクトを作る</h3>
+              <p>見積もる案件の名前を入力します。</p>
+            </li>
+            <li>
+              <h3>機能を入力する</h3>
+              <p>機能名と種類、DET、FTR または RET を入力します。</p>
+            </li>
+            <li>
+              <h3>判定を見て追加する</h3>
+              <p>自動で判定された難易度と FP を確かめて、機能を追加します。</p>
+            </li>
+            <li>
+              <h3>合計を確認する</h3>
+              <p>画面上部で、合計 UFP と概算工数を確認します。</p>
+            </li>
+          </ol>
+        </section>
+      </div>
+
+      <section class="wrap" id="install">
+        <h2>ダウンロードと導入</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">OS</th>
+              <th scope="col">配布ファイル</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Windows（x64）</th>
+              <td>インストーラー（<code>.exe</code>）</td>
+            </tr>
+            <tr>
+              <th scope="row">macOS（Apple Silicon）</th>
+              <td>ディスクイメージ（<code>.dmg</code>）</td>
+            </tr>
+            <tr>
+              <th scope="row">Linux（x86_64）</th>
+              <td><code>.deb</code> または <code>.AppImage</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">
+          <a href="https://github.com/neko3cs/FP-Studio/releases/latest"
+            >GitHub Releases から最新版をダウンロード</a
+          >
+        </p>
+        <div class="note">
+          <h3>macOS で「壊れているため開けません」と表示されたら</h3>
+          <p>
+            配布版はコード署名をしていないため、macOS
+            が起動を止めることがあります。アプリを「アプリケーション」フォルダーに置き、ターミナルで次のコマンドを実行してから起動してください。詳しくは<a
+              href="https://github.com/neko3cs/FP-Studio#トラブルシューティング"
+              >トラブルシューティング</a
+            >をご覧ください。
+          </p>
+          <pre tabindex="0"><code>xattr -cr "/Applications/FP Studio.app"</code></pre>
+        </div>
+      </section>
+
+      <div class="wash">
+        <section class="wrap cli">
+          <div>
+            <h2>CLI と AI エージェントからも見積もれる</h2>
+            <p>
+              アプリに同梱の CLI で、プロジェクトや機能の編集、集計、Excel
+              出力ができます。アプリと同じデータを使い、開いている画面にも変更が自動で表示されます。
+            </p>
+          </div>
+          <div>
+            <h3>Agent Skill を追加する</h3>
+            <pre tabindex="0"><code>npx skills add neko3cs/FP-Studio --skill fp-studio</code></pre>
+            <p>
+              <a href="https://github.com/neko3cs/FP-Studio#cli-と-agent-skill"
+                >CLI と Agent Skill の使い方</a
+              >
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <ul class="wrap">
+        <li><a href="https://github.com/neko3cs/FP-Studio">GitHub リポジトリ</a></li>
+        <li><a href="https://github.com/neko3cs/FP-Studio/releases">リリース一覧</a></li>
+        <li>
+          <a href="https://github.com/neko3cs/FP-Studio/blob/main/README.md">ドキュメント</a>
+        </li>
+      </ul>
+    </footer>
+  </body>
+</html>
