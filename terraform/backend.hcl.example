@@ -1,0 +1,10 @@
+# このファイルを backend.hcl にコピーして使う（backend.hcl は git 管理外）。
+#   cp backend.hcl.example backend.hcl
+
+# State を置く R2 バケット名
+bucket = "neko3cs-terraform-state"
+
+# <CLOUDFLARE_ACCOUNT_ID> を Cloudflare のアカウント ID に置き換える
+endpoints = {
+  s3 = "https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com"
+}

@@ -164,6 +164,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 | ビルド・パッケージング | Tauri CLI（`bundle.externalBin` で `fp-studio-cli` を同梱） | Windows（NSIS）、macOS（`.app` / `.dmg`）、Linux（deb / AppImage）を出力する。Snap は提供しない。`tauri::generate_context!` はビルド済みフロントエンド（`src/dist`）を必要とする |
 | CI / 品質検証 | GitHub Actions（[test.yml](../.github/workflows/test.yml)）、ローカル [Makefile](../Makefile) | 権限は `contents: read`、外部 Actions はコミット SHA に固定する。品質ゲートの詳細基準は [tests.md](tests.md#品質ゲートと基準) を参照 |
 | リリース配信 | GitHub Actions（[release.yml](../.github/workflows/release.yml)）、`release-*` タグ起点 | 全テスト通過後に OS 別にビルドし、署名ファイルと `latest.json` を draft リリースへ上げる。OS コード署名・公証は行わず、公開は人が手動で行う（[ADR-009](adr/ADR-009-github-actions-release-unsigned.md)、[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)） |
+| 製品サイト（LP） | `site/`（フレームワークやビルドを使わない静的 HTML）、GitHub Pages（[pages.yml](../.github/workflows/pages.yml)）、Terraform（[terraform/](../terraform/README.md)） | `main` で `site/` かワークフローが変わったときに公開する。DNS は `fp-studio.neko3cs.net` の `CNAME` だけを管理し、State を R2 の専用キーに分ける。Terraform は CI で実行せず、一時トークンを使ってローカルから適用する |
 
 ### 非機能要件の実現方式
 
