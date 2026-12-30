@@ -226,7 +226,6 @@ export class AppComponent implements OnInit {
   protected readonly isNavOpen = signal(false)
 
   ngOnInit(): void {
-    document.getElementById('startup-fallback')?.remove()
     this.state.start()
   }
 }

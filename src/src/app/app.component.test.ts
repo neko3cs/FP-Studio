@@ -14,7 +14,7 @@ afterEach(async () => {
 })
 
 describe('AppComponent', () => {
-  it('起動すると保存データを読み込み、起動中の代替表示を取り除く', async () => {
+  it('起動すると保存データを読み込んで画面を表示する', async () => {
     mockIPC(
       (command) => {
         if (command === 'list_projects') return []
@@ -23,9 +23,6 @@ describe('AppComponent', () => {
       },
       { shouldMockEvents: true }
     )
-    const fallback = document.createElement('div')
-    fallback.id = 'startup-fallback'
-    document.body.append(fallback)
     TestBed.configureTestingModule({ providers: appConfig.providers })
 
     const fixture = TestBed.createComponent(AppComponent)
@@ -34,6 +31,5 @@ describe('AppComponent', () => {
     await vi.waitFor(() =>
       expect(element.textContent).toContain('最初のプロジェクトを作成してください')
     )
-    expect(document.getElementById('startup-fallback')).toBeNull()
   })
 })

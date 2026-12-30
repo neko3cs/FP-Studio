@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, effect, inject, signal, computed, untracked } f
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 
 import { StudioCommandsService } from '../commands/studio.service'
-import type { UpdateState } from '../commands/update'
+import type { UpdateState } from '../domain/update'
 import { UpdateCommandsService } from '../commands/update.service'
 import {
   DEFAULT_STUDIO_SETTINGS,

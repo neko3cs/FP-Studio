@@ -236,6 +236,8 @@ export class SettingsPanelComponent {
 
   protected onSubmit(event: Event): void {
     event.preventDefault()
+    // 送信ボタンの無効化を経ない submit でも、保存できない状態では要求しない。
+    if (this.isBusy() || !this.form().canSubmit()) return
     this.save.emit()
   }
 }

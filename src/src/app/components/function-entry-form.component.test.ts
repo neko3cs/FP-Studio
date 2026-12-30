@@ -142,6 +142,24 @@ describe('機能入力フォームの画面', () => {
       expect(byTestId('det-input')?.querySelector('input')?.disabled).toBe(true)
     })
 
+    it.each([
+      ['送信できない入力', '', false],
+      ['処理中', '受注登録', true]
+    ])('%sではフォームが送信されても保存を要求しない', async (_, name, busy) => {
+      const rendered = await render()
+      const save = vi.fn()
+      rendered.fixture.componentInstance.save.subscribe(save)
+      rendered.form.fields.name().value.set(name)
+      await rendered.setBusy(busy)
+
+      const element = rendered.fixture.nativeElement as HTMLElement
+      const event = new Event('submit', { cancelable: true })
+      element.querySelector('form')!.dispatchEvent(event)
+
+      expect(save).not.toHaveBeenCalled()
+      expect(event.defaultPrevented).toBe(true)
+    })
+
     it('編集をキャンセルするとキャンセルを要求する', async () => {
       const rendered = await render()
       const cancel = vi.fn()
