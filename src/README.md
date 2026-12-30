@@ -67,11 +67,11 @@ CI の構成・方針は [テスト方針の「CI での実行」](../docs/tests
 
 ### カバレッジの基準
 
-このリポジトリでは **branch coverage を品質基準** にしており、対象ユニットの **branch coverage が 80% 未満** の場合は `pnpm test:coverage` が失敗します。テスト対象の条件分岐やエラー状態を漏れなく扱うことが求められます。
+このリポジトリでは **branch coverage を品質基準** にしており、対象ファイルの branch coverage が `vitest.config.ts` の `coverage.thresholds` を下回る場合は `pnpm test:coverage` が失敗します。テスト対象の条件分岐やエラー状態を漏れなく扱うことが求められます。
 
 ### Mutation テストの確認
 
-`pnpm test:mutation` は Stryker が Vitest を呼び出し、mutation score を算出します。結果はコンソールとともに `src/reports/mutation/mutation.html` に保存されるので、出力をブラウザで確認してください。Mutation score が **60% 未満** の場合は基準未達成です。
+`pnpm test:mutation` は Stryker が Vitest を呼び出し、mutation score を算出します。結果はコンソールとともに `src/reports/mutation/mutation.html` に保存されるので、出力をブラウザで確認してください。Mutation score が `stryker.config.json` の `thresholds.break` を下回る場合は基準未達成です。
 
 Mutation score は、テストが本当にロジックの壊れを見つけられるか（壊れたロジックを壊れたままにしないか）を示す指標です。カバレッジと Mutation を併用することで、AIが生成したテストコードも含めて堅牢性を高めます。
 

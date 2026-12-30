@@ -59,7 +59,7 @@
 | 単体テスト（TypeScript） | `src/domain/fp.ts`、`src/forms/`、エラーの正規化 | Vitest（`unit` プロジェクト） |
 | プロパティベース（TypeScript） | `analyzeFunctionPoint` の広い入力域にわたる性質 | Vitest + fast-check |
 | モジュール間結合テスト（TypeScript） | `src/commands/` の IPC 呼び出し契約、`src/services/` の状態遷移、Angular コンポーネントの表示分岐と操作可否 | Vitest（`integration` プロジェクト）+ `TestBed` + `@analogjs/vite-plugin-angular`（jsdom） |
-| ミューテーションテスト（TypeScript） | TypeScript の純粋ロジックのテスト強度 | Stryker（Vitest ランナー） |
+| ミューテーションテスト（TypeScript） | TypeScript の純粋ロジック・フォーム・コマンド・サービスのテスト強度 | Stryker（Vitest ランナー） |
 | システムテスト | Angular の開発サーバー上の画面を Tauri IPC モックに接続した業務シナリオ（`docs/scenarios/`）の通し検証、配布物同梱 CLI の検証 | Playwright（Chromium）、`check-unix-packages.cjs` / `check-windows-installer.ps1` |
 | 静的検査 | 書式・静的解析・型・ドキュメント検査・ビルド | Oxfmt、`cargo fmt`、Oxlint、`cargo check`、`cargo clippy`、`cargo doc`、TypeScript |
 | セキュリティ検証 | 依存ライブラリの既知脆弱性監査 | `cargo audit`、`pnpm audit` |
@@ -125,9 +125,9 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 | # | 種類 | 採否 | ツール・指標 | 基準（正本） |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | フォーマット | 採用 | Oxfmt（アプリと `.github/`）、`cargo fmt --check` | 差分が無い（Oxfmt 設定、`rustfmt` 既定、Makefile、Tests ワークフロー） |
-| 2 | Lint（型チェック・ビルドを含む） | 採用 | Oxlint、`tsc --noEmit`、`cargo check --workspace --all-targets`、`cargo clippy --workspace --all-targets`、`cargo doc --workspace --no-deps`、フロントエンドのビルド（`ng build`） | Oxlint の警告・エラーが 0 件、型検査が通る、`cargo check` が通る、clippy の警告が 0 件（`-D warnings`）、`cargo doc` の警告が 0 件（`RUSTDOCFLAGS="-D warnings"`）、ビルドが通る（型情報を使う Oxlint 設定（`oxlint-tsgolint`、`.oxlintrc.json`）、`tsconfig.json`、Makefile） |
+| 2 | Lint（型チェック・ビルドを含む） | 採用 | Oxlint、`tsc --noEmit`、`ngc --noEmit`（Angular テンプレートの型検査）、`cargo check --workspace --all-targets`、`cargo clippy --workspace --all-targets`、`cargo doc --workspace --no-deps`、フロントエンドのビルド（`ng build`） | Oxlint の警告・エラーが 0 件、型検査が通る、`cargo check` が通る、clippy の警告が 0 件（`-D warnings`）、`cargo doc` の警告が 0 件（`RUSTDOCFLAGS="-D warnings"`）、ビルドが通る（型情報を使う Oxlint 設定（`oxlint-tsgolint`、`.oxlintrc.json`）、`tsconfig.json`、Makefile） |
 | 3 | 単体テスト | 採用 | `cargo test`（`proptest` を含む）、Vitest の `unit` プロジェクト（fast-check を含む）、Vitest カバレッジ（v8・4. と合算計測） | すべて成功する。Windows / macOS / Linux のいずれでも成功する。TypeScript の対象ファイルはモジュール間結合テストと合算した**分岐カバレッジ**が閾値以上（`vitest.config.ts` の `coverage.thresholds`）。Rust のカバレッジ指標は設けない |
-| 4 | モジュール間結合テスト | 採用 | `cargo test` の結合テスト（実 SQLite・Tauri コマンド登録と IPC 契約・CLI バイナリ・`.xlsx` の展開）、Vitest の `integration` プロジェクト（`src/commands/` の呼び出し契約・コンポーネント）、Vitest カバレッジ（v8・3. と合算計測） | すべて成功する。TypeScript の対象ファイルは単体テストと合算した**分岐カバレッジ**が閾値以上（`vitest.config.ts` の `coverage.include` / `thresholds`、各クレートの `tests/`） |
+| 4 | モジュール間結合テスト | 採用 | `cargo test` の結合テスト（実 SQLite・Tauri コマンド登録と IPC 契約・CLI バイナリ・`.xlsx` の展開）、Vitest の `integration` プロジェクト（`src/commands/` の呼び出し契約・`src/services/`・コンポーネント）、Vitest カバレッジ（v8・3. と合算計測） | すべて成功する。TypeScript の対象ファイルは単体テストと合算した**分岐カバレッジ**が閾値以上（`vitest.config.ts` の `coverage.include` / `thresholds`、各クレートの `tests/`） |
 | 5 | ソフトウェア間結合テスト | 対象外 | — | 業務データを送受信する外部ソフトウェア連携が存在せず、唯一の外部通信である GitHub Releases 更新フィードはトレイト差し替えによる単体テストとリリース時確認で担保する方針のため対象外 |
 | 6 | システムテスト | 採用 | Playwright（Angular の開発サーバー + Tauri IPC モック）、配布物の同梱 CLI 検証 | 業務シナリオ（`docs/scenarios/`）に基づく全シナリオが成功する。配布物の検証は Windows / macOS / Linux で成功する（Playwright 設定、Tests ワークフロー）。システムテストはカバレッジ対象外 |
 | 7 | ミューテーションテスト | 採用 | `cargo-mutants`（Rust）、Stryker（Vitest ランナー、TypeScript） | `cargo-mutants` で対象モジュールの未検出変異体（missed）が 0 件（対象・除外は `src/.cargo/mutants.toml`）、Stryker の**変異スコア**が `break` 閾値以上（`stryker.config.json` の `thresholds`） |
@@ -193,7 +193,7 @@ SQLite は代替しない。システムの境界の内側にあるため、実 
 | 複製 | 名前・説明・生産性・全機能の引き継ぎと、ID が新しくなること。途中で失敗したときに機能の欠けたプロジェクトが残らないこと | — |
 | トランザクション・連鎖削除 | 複数の書き込みを伴う操作（複製、機能の追加・編集・削除）が、途中で失敗したときにすべて取り消されること。プロジェクト削除で属する機能も消えること。いずれも実 SQLite で確かめる | 同時に動く複数プロセスの競合は、CLI と GUI 側の接続を模した結合テストの範囲に限る |
 | スキーマ移行 | 旧版数のデータが、バックアップを先に書いたうえで引き継がれること。生産性が数値として読めない行の読み替え。移行途中で失敗したとき元のデータが残ること | 旧バージョンが作成した実データでの移行は、リリース前の実機確認に委ねる |
-| 外部変更検知 | 別の接続のコミットが `PRAGMA data_version` の変化として検知されること | 検知後の画面更新（再読込・再試行・古い結果の破棄）は、フロントエンドの単体テストと IPC モックの範囲 |
+| 外部変更検知 | 別の接続のコミットが `PRAGMA data_version` の変化として検知されること | 検知後の画面更新（再読込・再試行・古い結果の破棄）は、フロントエンドのモジュール間結合テストと IPC モックの範囲 |
 | 設定の解析 | 壊れた JSON・欠損キー・型違いのときに既定値へフォールバックし、パニックしないこと。デフォルト生産性の欠損・非数は組み込みの既定値で補い、数値として保存済みの値を優先すること | — |
 | パス解決 | 期待値を `PathBuf::join` / `path.join()` で組み立てて比較する。区切り文字を直書きすると Windows で落ちる。Linux の格納先が `XDG_CONFIG_HOME` を基準にすること | — |
 | CLI | 引数解析（ヘルプと値の区別、必須・任意オプション）、成功時の JSON、失敗時の標準エラーの JSON と終了コード、GUI のデータ格納先との共有 | 実際の GUI ウィンドウとの同時実行は自動検証しない |

@@ -3,7 +3,7 @@ import { FuiBadge } from '@neko3cs/ngx-fluentui-angular/badge'
 import { FuiButton } from '@neko3cs/ngx-fluentui-angular/button'
 import { FuiText } from '@neko3cs/ngx-fluentui-angular/text'
 
-import type { UpdateState } from '../../commands/update'
+import type { UpdateState } from '../../domain/update'
 
 @Component({
   selector: 'app-update-status-card',

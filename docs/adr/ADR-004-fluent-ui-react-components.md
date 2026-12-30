@@ -1,8 +1,10 @@
 # ADR-004: UI に Fluent UI React Components を使う
 
+> [ADR-016](ADR-016-frontend-angular-and-ngx-fluentui.md) により Angular 22 + `@neko3cs/ngx-fluentui-angular` へ移行。
+
 ## ステータス（Status）
 
-Accepted
+Deprecated
 
 ## 意思決定内容（Decision）
 

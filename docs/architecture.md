@@ -209,7 +209,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 
 ### スタイルとコマンド契約
 
-- **内容**: UI スタイルはコンポーネントの CSS に書き、色・余白は `@fluentui/tokens` の CSS カスタムプロパティ（`var(--colorNeutralBackground1)` など）を使って直値を書かない。Fluent コンポーネントは `@neko3cs/ngx-fluentui-angular/<名前>` のセカンダリエントリポイントから読み込む。フロントエンドの Tauri 呼び出しと型は `src/src/commands/` と `src/src/domain/fp.ts` に集約する。
+- **内容**: UI スタイルはコンポーネントの CSS に書き、色・余白は `@fluentui/tokens` の CSS カスタムプロパティ（`var(--colorNeutralBackground1)` など）を使って直値を書かない。Fluent コンポーネントは `@neko3cs/ngx-fluentui-angular/<名前>` のセカンダリエントリポイントから読み込む。フロントエンドの Tauri 呼び出しと型は `src/src/commands/` と `src/src/domain/` に集約する。
 - **採用理由**: テーマ一貫性と WKWebView / WebView2 間の描画安定性を保ち、IPC 契約の検証箇所を 1 箇所に閉じるため。
 
 ### テスト名
