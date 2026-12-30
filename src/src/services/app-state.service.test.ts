@@ -222,6 +222,44 @@ describe('起動', () => {
   })
 })
 
+describe('アップデートの失敗', () => {
+  it('更新状態を取得できなければ、更新状態を error にして理由を持たせる', async () => {
+    const backend = connectBackend()
+    backend.handlers.get_update_state.mockImplementation(() =>
+      Promise.reject('更新状態を取得できません。')
+    )
+
+    const state = await start()
+
+    await vi.waitFor(() =>
+      expect(state.updateState()).toEqual({
+        status: 'error',
+        message: '更新状態を取得できません。'
+      })
+    )
+  })
+
+  it.each([
+    ['更新の確認', 'check_for_updates', 'checkForUpdates'],
+    ['インストール', 'install_update', 'installUpdate'],
+    ['リリースページの表示', 'open_release_page', 'openReleasePage']
+  ] as const)(
+    '%sに失敗したら、更新状態を error にして理由を持たせる',
+    async (_, command, operation) => {
+      const backend = connectBackend()
+      const state = await start()
+      await vi.waitFor(() => expect(state.updateState()).toEqual({ status: 'idle' }))
+      backend.handlers[command].mockImplementationOnce(() => Promise.reject('更新に失敗しました。'))
+
+      state[operation]()
+
+      await vi.waitFor(() =>
+        expect(state.updateState()).toEqual({ status: 'error', message: '更新に失敗しました。' })
+      )
+    }
+  )
+})
+
 describe('プロジェクトの操作', () => {
   it('作成すると入力を消して作成した案件を選ぶ', async () => {
     const backend = connectBackend([project('案件A')])
@@ -241,14 +279,16 @@ describe('プロジェクトの操作', () => {
     expect(state.projectForm.values().name).toBe('')
   })
 
-  it('複製すると複製先を選ぶ', async () => {
-    connectBackend([project('案件A')])
+  it('複製すると複製先を選び、機能の編集を終える', async () => {
+    connectBackend([project('案件A', { entries: [entry] })])
     const state = await start()
+    state.startEditingFunctionEntry(entry)
 
     state.duplicateProject('案件A')
     await finish(state)
 
     expect(state.selectedProject()?.id).toBe('案件A コピー')
+    expect(state.entryForm.editingEntryId()).toBeNull()
   })
 
   it.each([
@@ -266,6 +306,18 @@ describe('プロジェクトの操作', () => {
     expect(state.projects().find((item) => item.id === target)?.name).toBe('新名称')
   })
 
+  it('先頭でない案件を選んでいるとき、ほかの案件を操作しても選択を保つ', async () => {
+    connectBackend([project('案件A'), project('案件B')])
+    const state = await start()
+    state.selectProject('案件B')
+    await finish(state)
+
+    state.renameProject('案件A', '新名称')
+    await finish(state)
+
+    expect(state.selectedProjectId()).toBe('案件B')
+  })
+
   it('選択すると詳細を読み込み、機能の編集を終える', async () => {
     connectBackend([project('案件A'), project('案件B', { productivity: 3 })])
     const state = await start()
@@ -279,6 +331,53 @@ describe('プロジェクトの操作', () => {
     expect(state.entryForm.editingEntryId()).toBeNull()
   })
 
+  it('選択中の案件を選び直しても、機能の編集を続けられる', async () => {
+    connectBackend([project('案件A', { entries: [entry] })])
+    const state = await start()
+    state.startEditingFunctionEntry(entry)
+
+    state.selectProject('案件A')
+    await finish(state)
+
+    expect(state.entryForm.editingEntryId()).toBe('entry-1')
+  })
+
+  it.each([
+    ['選択', (state: AppStateService) => state.selectProject('案件B')],
+    ['複製', (state: AppStateService) => state.duplicateProject('案件A')]
+  ])('%sした案件の詳細を読み込めなければ、元の案件の選択と入力を保つ', async (_, operate) => {
+    const backend = connectBackend([project('案件A', { entries: [entry] }), project('案件B')])
+    const state = await start()
+    state.startEditingFunctionEntry(entry)
+    backend.handlers.get_project.mockImplementationOnce(() =>
+      Promise.reject('案件を読み込めません。')
+    )
+
+    operate(state)
+    await finish(state)
+
+    expect(state.errorMessage()).toBe('案件を読み込めません。')
+    expect(state.selectedProjectId()).toBe('案件A')
+    expect(state.selectedProject()?.id).toBe('案件A')
+    expect(state.entryForm.editingEntryId()).toBe('entry-1')
+  })
+
+  it('処理中に届いた別の操作は受け付けない', async () => {
+    const backend = connectBackend([project('案件A'), project('案件B')])
+    const state = await start()
+    const exporting = Promise.withResolvers<void>()
+    backend.handlers.export_project_to_excel.mockImplementationOnce(() => exporting.promise)
+    state.exportProjectToExcel('案件A')
+
+    state.selectProject('案件B')
+    await flush()
+    expect(state.isBusy()).toBe(true)
+
+    exporting.resolve()
+    await finish(state)
+    expect(state.selectedProjectId()).toBe('案件A')
+  })
+
   it('選択中の案件を削除すると残りの先頭を選ぶ', async () => {
     connectBackend([project('案件A'), project('案件B')])
     const state = await start()
@@ -287,6 +386,32 @@ describe('プロジェクトの操作', () => {
     await finish(state)
 
     expect(state.selectedProjectId()).toBe('案件B')
+  })
+
+  it('次に選ぶ案件が外部で削除されていたら、残っている案件を選ぶ', async () => {
+    const backend = connectBackend([project('案件A'), project('案件B'), project('案件C')])
+    const state = await start()
+    backend.stored.projects = [project('案件A'), project('案件C')]
+
+    state.deleteProject('案件A')
+    await finish(state)
+
+    expect(state.selectedProjectId()).toBe('案件C')
+  })
+
+  it('削除した後に次の案件を読み込めなければ、選択を解除する', async () => {
+    const backend = connectBackend([project('案件A'), project('案件B')])
+    const state = await start()
+    backend.handlers.get_project.mockImplementationOnce(() =>
+      Promise.reject('案件を読み込めません。')
+    )
+
+    state.deleteProject('案件A')
+    await finish(state)
+
+    expect(state.errorMessage()).toBe('案件を読み込めません。')
+    expect(state.projects().map((item) => item.id)).toEqual(['案件B'])
+    expect(state.selectedProject()).toBeNull()
   })
 
   it('選択していない案件を削除しても選択を保つ', async () => {

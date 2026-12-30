@@ -30,6 +30,9 @@ export function previewFunctionPoint(
   values: FunctionEntryValues,
   rules?: AnalyzeFunctionPointOptions
 ): FunctionPointAnalysis | null {
+  // 空欄は Number() で 0 になるため、数値へ変換する前に除く。
+  if ([values.det, values.referenceCount].some((count) => count.trim() === '')) return null
+
   const det = Number(values.det)
   const referenceCount = Number(values.referenceCount)
 

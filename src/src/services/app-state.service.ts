@@ -30,7 +30,6 @@ export class AppStateService {
   private readonly destroyRef = inject(DestroyRef)
 
   private readonly projectList = signal<ProjectSummary[]>([])
-  private readonly selectedId = signal<string | null>(null)
   private readonly selected = signal<ProjectDetail | null>(null)
   private readonly settings = signal<StudioSettings>(DEFAULT_STUDIO_SETTINGS)
   private readonly loading = signal(true)
@@ -48,8 +47,9 @@ export class AppStateService {
 
   readonly view = signal<AppView>('workspace')
   readonly projects = this.projectList.asReadonly()
-  readonly selectedProjectId = this.selectedId.asReadonly()
   readonly selectedProject = this.selected.asReadonly()
+  // 詳細から求め、一覧の選択と表示中の詳細が食い違わないようにする。
+  readonly selectedProjectId = computed(() => this.selected()?.id ?? null)
   readonly studioSettings = this.settings.asReadonly()
   readonly isLoading = this.loading.asReadonly()
   readonly isBusy = this.busy.asReadonly()
@@ -65,10 +65,15 @@ export class AppStateService {
     DEFAULT_STUDIO_SETTINGS.defaultProductivity
   )
 
+  /** 更新の失敗は通知カードに出し、ほかの操作を続けられるようにする。 */
+  private readonly showUpdateError = (error: unknown): void => {
+    this.updates.set({ status: 'error', message: getErrorMessage(error) })
+  }
+
   constructor() {
     effect((onCleanup) => {
       const revision = this.dataRevision()
-      const selectedProjectId = this.selectedId()
+      const selectedProjectId = this.selectedProjectId()
       // 編集対象が変わった場合も、読込中の結果を捨てて読み直す。
       this.entryForm.editingEntryId()
       if (this.busy() || this.loading() || this.appliedRevision === revision) return
@@ -110,7 +115,10 @@ export class AppStateService {
     this.update
       .state()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((state) => this.updates.set(state))
+      .subscribe({
+        next: (state) => this.updates.set(state),
+        error: this.showUpdateError
+      })
     this.studio
       .dataChanged()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -124,7 +132,6 @@ export class AppStateService {
       this.projectForm.reset()
       this.entryForm.reset()
       this.selected.set(detail)
-      this.selectedId.set(detail.id)
       await this.refreshProjects(detail.id)
     })
   }
@@ -140,24 +147,20 @@ export class AppStateService {
     void this.runAction(async () => {
       const detail = await this.studio.renameProject({ projectId, name })
       this.selected.update((current) => (current?.id === projectId ? detail : current))
-      await this.refreshProjects(this.selectedId())
+      await this.refreshProjects(this.selectedProjectId())
     })
   }
 
   selectProject(projectId: string): void {
-    void this.runAction(async () => {
-      this.entryForm.reset()
-      this.selectedId.set(projectId)
-      await this.loadProjectDetail(projectId)
-    })
+    void this.runAction(() => this.loadProjectDetail(projectId))
   }
 
   deleteProject(projectId: string): void {
     void this.runAction(async () => {
       await this.studio.deleteProject({ projectId })
       const remaining = this.projectList().filter((project) => project.id !== projectId)
-      const nextId =
-        this.selectedId() === projectId ? (remaining[0]?.id ?? null) : this.selectedId()
+      const selectedId = this.selectedProjectId()
+      const nextId = selectedId === projectId ? (remaining[0]?.id ?? null) : selectedId
       this.entryForm.reset()
       await this.refreshProjects(nextId)
     })
@@ -168,7 +171,7 @@ export class AppStateService {
   }
 
   submitFunctionEntry(): void {
-    const projectId = this.selectedId()
+    const projectId = this.selectedProjectId()
     if (!projectId) return
 
     void this.runAction(async () => {
@@ -201,7 +204,7 @@ export class AppStateService {
   }
 
   deleteFunctionEntry(entryId: string): void {
-    const projectId = this.selectedId()
+    const projectId = this.selectedProjectId()
     if (!projectId) return
 
     void this.runAction(async () => {
@@ -215,7 +218,7 @@ export class AppStateService {
   }
 
   updateProjectProductivity(): void {
-    const projectId = this.selectedId()
+    const projectId = this.selectedProjectId()
     if (!projectId) return
 
     void this.runAction(async () => {
@@ -240,15 +243,15 @@ export class AppStateService {
   }
 
   checkForUpdates(): void {
-    void this.update.checkForUpdates()
+    void this.update.checkForUpdates().catch(this.showUpdateError)
   }
 
   installUpdate(): void {
-    void this.update.installUpdate()
+    void this.update.installUpdate().catch(this.showUpdateError)
   }
 
   openReleasePage(): void {
-    void this.update.openReleasePage()
+    void this.update.openReleasePage().catch(this.showUpdateError)
   }
 
   private async load(): Promise<void> {
@@ -256,9 +259,7 @@ export class AppStateService {
       const projects = await this.studio.listProjects()
       this.projectList.set(projects)
 
-      const firstId = projects[0]?.id ?? null
-      this.selectedId.set(firstId)
-      await this.loadProjectDetail(firstId)
+      await this.loadProjectDetail(projects[0]?.id ?? null)
 
       const settings = await this.studio.getSettings()
       this.settings.set(settings)
@@ -270,13 +271,13 @@ export class AppStateService {
     }
   }
 
+  /** 読み込めてから表示を切り替える。失敗したときは、元の選択と入力を保つ。 */
   private async loadProjectDetail(projectId: string | null): Promise<void> {
-    if (!projectId) {
-      this.selected.set(null)
-      return
+    const detail = projectId ? await this.studio.getProject({ projectId }) : null
+    // 別の案件へ移るときは、機能の入力を持ち越さない。
+    if (detail?.id !== this.selected()?.id) {
+      this.entryForm.reset()
     }
-
-    const detail = await this.studio.getProject({ projectId })
     this.selected.set(detail)
     if (detail) {
       this.productivityForm.reset(detail.productivity)
@@ -287,13 +288,16 @@ export class AppStateService {
     const projects = await this.studio.listProjects()
     this.projectList.set(projects)
 
-    const fallbackId = preferredId ?? this.selectedId()
-    const nextId = projects.some((project) => project.id === fallbackId)
-      ? fallbackId
-      : (projects[0]?.id ?? null)
+    const isListed = (id: string | null): boolean => projects.some((project) => project.id === id)
+    const fallbackId = preferredId ?? this.selectedProjectId()
+    const nextId = isListed(fallbackId) ? fallbackId : (projects[0]?.id ?? null)
 
-    this.selectedId.set(nextId)
-    await this.loadProjectDetail(nextId)
+    try {
+      await this.loadProjectDetail(nextId)
+    } finally {
+      // 次の案件を読み込めなくても、削除した案件は表示し続けない。
+      if (!isListed(this.selectedProjectId())) this.selected.set(null)
+    }
   }
 
   private async applyExternalChanges(
@@ -317,7 +321,6 @@ export class AppStateService {
     this.externalRefreshError.set(null)
     this.projectList.set(projects)
     this.settings.set(settings)
-    this.selectedId.set(nextId)
     this.selected.set(detail)
     this.defaultProductivityForm.sync(settings.defaultProductivity)
 
@@ -335,6 +338,9 @@ export class AppStateService {
   }
 
   private async runAction(action: () => Promise<void>): Promise<void> {
+    // 画面の無効化が反映される前に届いた操作は受け付けない。
+    if (this.busy()) return
+
     this.actionVersion++
     this.busy.set(true)
     this.actionError.set(null)

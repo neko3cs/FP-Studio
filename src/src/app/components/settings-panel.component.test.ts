@@ -48,6 +48,7 @@ describe('設定ビュー', () => {
       await render()
 
       expect(getInput().value).toBe('1.25')
+      expect(getInput().getAttribute('inputmode')).toBe('decimal')
       expect(getSaveButton().disabled).toBe(true)
     })
 
@@ -64,19 +65,16 @@ describe('設定ビュー', () => {
     it.each([
       ['保存できない値', '1.25', false],
       ['処理中', '2.5', true]
-    ])('%sではフォームが送信されても保存を要求しない', async (_, value, busy) => {
+    ])('%sでは保存ボタンを押しても保存を要求しない', async (_, value, busy) => {
       const { fixture, isBusy, save } = await render()
       await type(fixture, value)
       isBusy.set(busy)
       fixture.componentRef.setInput('isBusy', busy)
       await fixture.whenStable()
 
-      const element = fixture.nativeElement as HTMLElement
-      const event = new Event('submit', { cancelable: true })
-      element.querySelector('form')!.dispatchEvent(event)
+      getSaveButton().click()
 
       expect(save).not.toHaveBeenCalled()
-      expect(event.defaultPrevented).toBe(true)
     })
 
     it('処理中は入力欄と保存ボタンを無効にする', async () => {

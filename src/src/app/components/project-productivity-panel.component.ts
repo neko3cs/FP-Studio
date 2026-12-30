@@ -37,24 +37,25 @@ import type { ProductivityForm } from '../../forms/productivity-form'
       </button>
 
       @if (isOpen()) {
-        <form class="panel" id="project-productivity-panel-content" (submit)="onSubmit($event)">
+        <div class="panel" id="project-productivity-panel-content">
           <fui-field class="field" label="このプロジェクトの生産性 (人日 / FP)">
             <fui-input
               data-testid="project-productivity-input"
-              inputMode="decimal"
+              inputmode="decimal"
               [formField]="form().fields.productivity"
             />
           </fui-field>
           <button
             fuiButton
-            type="submit"
+            type="button"
             appearance="primary"
             data-testid="project-productivity-save-button"
             [disabled]="isBusy() || !form().canSubmit()"
+            (click)="save.emit()"
           >
             値を更新
           </button>
-        </form>
+        </div>
       }
     </section>
   `,
@@ -116,11 +117,4 @@ export class ProjectProductivityPanelComponent {
   readonly isBusy = input.required<boolean>()
   readonly save = output<void>()
   protected readonly isOpen = signal(false)
-
-  protected onSubmit(event: Event): void {
-    event.preventDefault()
-    // 送信ボタンの無効化を経ない submit でも、保存できない状態では要求しない。
-    if (this.isBusy() || !this.form().canSubmit()) return
-    this.save.emit()
-  }
 }

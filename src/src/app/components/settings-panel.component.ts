@@ -56,24 +56,25 @@ import type { ProductivityForm } from '../../forms/productivity-form'
               以後に新規作成するプロジェクトの生産性になります。既存のプロジェクトは変わりません。
             </span>
           </div>
-          <form class="productivity-row" (submit)="onSubmit($event)">
+          <div class="productivity-row">
             <fui-field class="field" label="デフォルト生産性 (人日 / FP)">
               <fui-input
                 data-testid="default-productivity-input"
-                inputMode="decimal"
+                inputmode="decimal"
                 [formField]="form().fields.productivity"
               />
             </fui-field>
             <button
               fuiButton
-              type="submit"
+              type="button"
               appearance="primary"
               data-testid="default-productivity-save-button"
               [disabled]="isBusy() || !form().canSubmit()"
+              (click)="save.emit()"
             >
               値を更新
             </button>
-          </form>
+          </div>
         </section>
 
         <!-- IFPUG 標準のルールと重みは読み取り専用。入力欄を置かない。 -->
@@ -233,11 +234,4 @@ export class SettingsPanelComponent {
   protected readonly levels = COMPLEXITY_LEVELS
   protected readonly types = FUNCTION_TYPES
   protected readonly referenceLabel = getReferenceLabel
-
-  protected onSubmit(event: Event): void {
-    event.preventDefault()
-    // 送信ボタンの無効化を経ない submit でも、保存できない状態では要求しない。
-    if (this.isBusy() || !this.form().canSubmit()) return
-    this.save.emit()
-  }
 }

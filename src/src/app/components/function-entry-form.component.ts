@@ -81,7 +81,7 @@ const HELP_TITLES: Record<HelpTopic, string> = {
       </button>
 
       @if (isOpen()) {
-        <form class="panel" id="function-entry-form-content" (submit)="onSubmit($event)">
+        <div class="panel" id="function-entry-form-content">
           <div class="grid">
             <fui-field label="機能名">
               <fui-input
@@ -135,7 +135,7 @@ const HELP_TITLES: Record<HelpTopic, string> = {
               </span>
               <fui-input
                 data-testid="det-input"
-                inputMode="numeric"
+                inputmode="numeric"
                 [formField]="form().fields.det"
               />
             </fui-field>
@@ -158,7 +158,7 @@ const HELP_TITLES: Record<HelpTopic, string> = {
               </span>
               <fui-input
                 data-testid="reference-count-input"
-                inputMode="numeric"
+                inputmode="numeric"
                 [formField]="form().fields.referenceCount"
               />
             </fui-field>
@@ -188,16 +188,17 @@ const HELP_TITLES: Record<HelpTopic, string> = {
               }
               <button
                 fuiButton
-                type="submit"
+                type="button"
                 appearance="primary"
                 data-testid="add-function-button"
                 [disabled]="isBusy() || !form().canSubmit()"
+                (click)="save.emit()"
               >
                 {{ form().isEditing() ? '変更を保存' : '機能を追加' }}
               </button>
             </div>
           </div>
-        </form>
+        </div>
 
         <fui-dialog
           data-testid="function-help-dialog"
@@ -474,11 +475,4 @@ export class FunctionEntryFormComponent {
     const preview = this.form().preview()
     return preview ? DIFFICULTY_COLORS[preview.difficulty] : 'subtle'
   })
-
-  protected onSubmit(event: Event): void {
-    event.preventDefault()
-    // 送信ボタンの無効化を経ない submit でも、保存できない状態では要求しない。
-    if (this.isBusy() || !this.form().canSubmit()) return
-    this.save.emit()
-  }
 }

@@ -95,6 +95,19 @@ test.describe('サイドメニュー', () => {
   }
 })
 
+test.describe('起動の失敗', () => {
+  test('画面を作れなかったときは、真っ白にせず案内を表示する', async ({ page }) => {
+    // 配色の監視を始められず、AppComponent の生成に失敗する。
+    await page.addInitScript(() =>
+      Object.assign(window, { matchMedia: () => ({ matches: false }) })
+    )
+
+    await page.reload()
+
+    await expect(page.getByRole('alert')).toContainText('FP Studio を起動できませんでした。')
+  })
+})
+
 test.describe('FP Studio 業務シナリオ', () => {
   test.describe('SC-001 プロジェクト作成・FP 計測・Excel 出力', () => {
     test('プロジェクト作成から FP 集計まで完了できる', async ({ page }) => {
@@ -147,6 +160,34 @@ test.describe('FP Studio 業務シナリオ', () => {
         .getByRole('menuitem', { name: '販売管理システム刷新 をExcelへエクスポート' })
         .click()
       await expect.poll(() => backend.commands).toContain('export_project_to_excel')
+    })
+  })
+
+  test.describe('SC-001 入力欄での Enter', () => {
+    test('Enter を押しても保存せず、ボタンを押したときだけ保存する', async ({ page }) => {
+      const saved = (command: string): number =>
+        backend.commands.filter((called) => called === command).length
+      await createProject(page, '日本語変換の確認', '')
+
+      await field(page, 'function-name-input').fill('受注登録')
+      await field(page, 'function-name-input').press('Enter')
+      await page.getByTestId('add-function-button').click()
+      await expect(page.getByTestId('summary-function-count')).toHaveText('1')
+      expect(saved('create_function_entry')).toBe(1)
+
+      await page.getByTestId('project-productivity-accordion-button').click()
+      await field(page, 'project-productivity-input').fill('2')
+      await field(page, 'project-productivity-input').press('Enter')
+      await page.getByTestId('project-productivity-save-button').click()
+      await expect(page.getByTestId('summary-estimated-effort')).toHaveText('6 人日')
+      expect(saved('update_project_productivity')).toBe(1)
+
+      await openView(page, 'settings')
+      await field(page, 'default-productivity-input').fill('3')
+      await field(page, 'default-productivity-input').press('Enter')
+      await page.getByTestId('default-productivity-save-button').click()
+      await expect(field(page, 'default-productivity-input')).toHaveValue('3.00')
+      expect(saved('update_settings')).toBe(1)
     })
   })
 

@@ -84,10 +84,14 @@ describe('機能入力フォーム', () => {
       ['det', '0'],
       ['det', '1.5'],
       ['det', 'abc'],
+      ['det', ''],
+      ['det', ' '],
       ['referenceCount', '-1'],
       ['referenceCount', '0.5'],
-      ['referenceCount', 'abc']
-    ])('%s が %s のときはプレビューを返さず送信できない', (field, value) => {
+      ['referenceCount', 'abc'],
+      ['referenceCount', ''],
+      ['referenceCount', ' ']
+    ])('%s が「%s」のときはプレビューを返さず送信できない', (field, value) => {
       const form = createForm()
 
       input(form, { name: '売上照会', [field]: value })

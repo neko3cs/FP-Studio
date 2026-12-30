@@ -135,6 +135,7 @@ import { isProjectNameSubmittable, type ProjectForm } from '../../forms/project-
                 type="button"
                 appearance="transparent"
                 class="select-button"
+                [disabled]="isBusy()"
                 (click)="selectProject.emit(project.id)"
               >
                 <span class="info">
