@@ -1,3 +1,4 @@
+import angular from '@analogjs/vite-plugin-angular'
 import { defineConfig } from 'vitest/config'
 
 const setupFiles = ['./src/test/setup.ts']
@@ -12,18 +13,20 @@ export default defineConfig({
           setupFiles,
           include: [
             'src/domain/**/*.test.ts',
-            'src/hooks/**/*.test.ts',
-            'src/RendererErrorBoundary.test.ts',
+            'src/forms/**/*.test.ts',
+            'src/*.test.ts',
             'scripts/**/*.test.ts'
           ]
         }
       },
       {
+        // テンプレートのコンパイルはコンポーネントを扱うこのプロジェクトだけで行う。
+        plugins: [angular({ tsconfig: './tsconfig.spec.json' })],
         test: {
           name: 'integration',
           environment: 'jsdom',
           setupFiles,
-          include: ['src/commands/**/*.test.ts', 'src/components/**/*.test.tsx']
+          include: ['src/{app,commands,services}/**/*.test.ts']
         }
       }
     ],
@@ -34,18 +37,16 @@ export default defineConfig({
       include: [
         'src/domain/fp.ts',
         'src/commands/*.ts',
-        'src/RendererErrorBoundary.tsx',
+        'src/services/*.ts',
+        'src/forms/*.ts',
         'src/rendererErrorUtils.ts',
-        'src/components/FunctionEntryForm.tsx',
-        'src/components/ProjectSummaryCards.tsx',
-        'src/components/SettingsPanel.tsx',
-        'src/components/UpdateStatusCard.tsx',
-        'src/hooks/useFpStudioApp.ts',
-        'src/hooks/useFunctionEntryForm.ts',
-        'src/hooks/useProjectForm.ts',
-        'src/hooks/useProjectProductivityForm.ts'
+        'src/app/components/function-entry-form.component.ts',
+        'src/app/components/project-summary-cards.component.ts',
+        'src/app/components/settings-panel.component.ts',
+        'src/app/components/update-status-card.component.ts',
+        'src/app/components/renderer-error-fallback.component.ts'
       ],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts'],
+      exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
       thresholds: {
         branches: 80
       }

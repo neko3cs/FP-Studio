@@ -2,8 +2,9 @@ import { emit } from '@tauri-apps/api/event'
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import * as studio from './studio'
+import { StudioCommandsService } from './studio.service'
 
+const studio = new StudioCommandsService()
 const project = { projectId: 'project-1' }
 const entryInput = {
   ...project,
@@ -112,11 +113,15 @@ describe('保存データの変更通知', () => {
     mockIPC(() => undefined, { shouldMockEvents: true })
     const listener = vi.fn()
 
-    const unlisten = await studio.onDataChanged(listener)
-    await emit('studio:data-changed')
-    expect(listener).toHaveBeenCalledExactlyOnceWith()
+    const subscription = studio.dataChanged().subscribe(() => listener())
+    // 登録は非同期のため、届くようになるまで送り直す。
+    await vi.waitFor(async () => {
+      listener.mockClear()
+      await emit('studio:data-changed')
+      expect(listener).toHaveBeenCalledExactlyOnceWith()
+    })
 
-    unlisten()
+    subscription.unsubscribe()
     await vi.waitFor(async () => {
       listener.mockClear()
       await emit('studio:data-changed')

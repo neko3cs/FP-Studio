@@ -8,6 +8,7 @@
   "ignorePatterns": [
     "dist",
     "out",
+    ".angular",
     "target",
     "mutants.out*",
     "playwright-report",

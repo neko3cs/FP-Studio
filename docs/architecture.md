@@ -13,7 +13,7 @@
 | ADR-001 | [デスクトップアプリ（Electron）を選ぶ](adr/ADR-001-desktop-app-electron.md) | Deprecated | Electron + `electron-vite` でデスクトップアプリを構築する（ADR-012 で移行） |
 | ADR-002 | [UFP のカウントに特化し、VAF を除外する](adr/ADR-002-ufp-only-exclude-vaf.md) | Accepted | 補正係数（VAF）を扱わず、合計は UFP のみとする |
 | ADR-003 | [永続化は SQLite（better-sqlite3 + Drizzle ORM）](adr/ADR-003-sqlite-better-sqlite3-drizzle.md) | Deprecated | ローカル SQLite を `better-sqlite3` + Drizzle ORM で扱う（ADR-013 で移行） |
-| ADR-004 | [UI に Fluent UI React Components を使う](adr/ADR-004-fluent-ui-react-components.md) | Accepted | 画面は React + `@fluentui/react-components` で構築する |
+| ADR-004 | [UI に Fluent UI React Components を使う](adr/ADR-004-fluent-ui-react-components.md) | Deprecated | 画面は React + `@fluentui/react-components` で構築する（ADR-016 で移行） |
 | ADR-005 | [Excel 出力は値ではなく数式で書き出す](adr/ADR-005-excel-export-formulas.md) | Accepted | 難易度・FP・合計を Excel 数式で出力し、ルール表・重み表を同梱する |
 | ADR-006 | [自動アップデートを electron-updater と GitHub Releases で行う](adr/ADR-006-auto-update-electron-updater.md) | Deprecated | `electron-updater` と GitHub Releases で更新を配信する（ADR-015 で移行） |
 | ADR-007 | [難易度ルールと重み表を読み取り専用にする](adr/ADR-007-readonly-ifpug-rules-and-weights.md) | Accepted | 難易度ルールと重み表の編集 UI を持たず、設定画面は参照表示のみとする |
@@ -25,16 +25,17 @@
 | ADR-013 | [永続化を rusqlite（bundled）に移行し、Excel 出力を rust_xlsxwriter に移す](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md) | Accepted | SQLite アクセスを `rusqlite`（`bundled`）、Excel 出力を `rust_xlsxwriter` に移行する |
 | ADR-014 | [確定算出の正本を Rust コアに置き、入力中プレビュー用の TypeScript 算出をテストで同期する](adr/ADR-014-rust-core-and-ts-preview-sync.md) | Accepted | 確定算出の正本を `fp-studio-core` に置き、入力中プレビューの TypeScript 算出と Excel 数式をテストで同期する |
 | ADR-015 | [自動アップデートを tauri-plugin-updater と GitHub Releases（latest.json）へ移行する](adr/ADR-015-tauri-plugin-updater-github-releases.md) | Accepted | `tauri-plugin-updater` と Ed25519 署名付き `latest.json` で自動更新を行う |
+| ADR-016 | [フロントエンドを Angular と ngx-fluentui-angular へ移行する](adr/ADR-016-frontend-angular-and-ngx-fluentui.md) | Accepted | 画面は Angular 22 と `@neko3cs/ngx-fluentui-angular` で構築する |
 
 ## アーキテクチャスタイル・分割方針定義
 
-GUI は Tauri v2（OS 標準 WebView 上の React フロントエンド + Rust バックエンド）で構成し、CLI も同じローカルの SQLite ファイルを使う。Rust 側は Cargo ワークスペースで `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)）。各クレート・フロントエンドの具体的なコンポーネント・モジュール構成と責務は [specification.md](specification.md#コンポーネントモジュール構成定義) を参照する。
+GUI は Tauri v2（OS 標準 WebView 上の Angular フロントエンド + Rust バックエンド）で構成し、CLI も同じローカルの SQLite ファイルを使う。Rust 側は Cargo ワークスペースで `fp-studio-core`・`fp-studio-cli`・`src-tauri` の 3 クレートに分離する（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)）。各クレート・フロントエンドの具体的なコンポーネント・モジュール構成と責務は [specification.md](specification.md#コンポーネントモジュール構成定義) を参照する。
 
 ```mermaid
 flowchart TB
     subgraph device["利用者のマシン（Windows / macOS / Linux）"]
         subgraph app["FP Studio（Tauri v2 アプリ）"]
-            frontend["フロントエンド（WebView）<br/>React + Fluent UI"]
+            frontend["フロントエンド（WebView）<br/>Angular + Fluent UI"]
             tauri["Tauri GUI（src-tauri）<br/>コマンド・ダイアログ・プラグイン"]
         end
         cli["CLI（fp-studio-cli）<br/>単体 Rust バイナリ"]
@@ -71,12 +72,13 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 
 依存は常に**上から下へ**の一方向とし、逆流させない。
 
-- フロントエンドは `commands/` 経由で `@tauri-apps/api` の `invoke` / `listen` を呼ぶ。コンポーネントから `invoke` を直接呼ばず、アプリ全体の状態管理フック（`useFpStudioApp`）に集約する
+- フロントエンドは `commands/` のサービス経由で `@tauri-apps/api` の `invoke` / `listen` を呼ぶ。コンポーネントはコマンドのサービスや `invoke` を直接呼ばず、アプリ全体の状態サービス（`AppStateService`）に集約する
+- フロントエンドの依存は `app/`（コンポーネント）→ `services/` → `commands/` の順とし、`forms/` と `domain/` は `services/` と `commands/` に依存しない
 - `src-tauri/src/commands/` は薄く保つ。業務ルールと検証は `fp-studio-core` の `services/` に置く
 - `fp-studio-core` は Tauri・WebView・CLI 引数解析に依存しない。`services/` は SQL を直接書かず、`repositories/` 経由で永続化する
 - `fp-studio-core` の `domain/` はどの層にも依存しない
 - `fp-studio-cli` は `fp-studio-core` のみに依存し、`src-tauri` や GUI 関連クレートを一切参照しない
-- 新しい機能は `fp-studio-core`（`domain` → `repositories` → `services`）→ `src-tauri/src/commands/`（および必要なら `fp-studio-cli`）→ フロントエンド（`commands/` → `hooks/` → `components/`）の順で実装する
+- 新しい機能は `fp-studio-core`（`domain` → `repositories` → `services`）→ `src-tauri/src/commands/`（および必要なら `fp-studio-cli`）→ フロントエンド（`commands/` → `forms/`・`services/` → `app/`）の順で実装する
 
 ### 不変条件・境界
 
@@ -122,8 +124,8 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 | 区分 | 技術・製品 | バージョン / 制約 | 役割・選定理由 |
 | :--- | :--- | :--- | :--- |
 | デスクトップ基盤 | Tauri v2 | Rust Edition 2024、Cargo ワークスペース 3 クレート | OS 標準 WebView + Rust バックエンドで軽量配布と実 SQLite テスト・単体 CLI バイナリを両立（[ADR-012](adr/ADR-012-tauri-v2-three-crates.md)） |
-| フロントエンド | React + TypeScript + Vite | `src/package.json` で固定 | 画面描画・状態管理・入力中プレビュー算出（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)） |
-| UI コンポーネント | `@fluentui/react-components` | Fluent UI React v9 | 業務ツール向けの表・フォーム・ダイアログ品質とアクセシビリティ確保（[ADR-004](adr/ADR-004-fluent-ui-react-components.md)） |
+| フロントエンド | Angular + TypeScript（Angular CLI でビルド） | Zoneless、`src/package.json` で固定 | 画面描画・状態管理（Signals・RxJS）・フォーム（Signal Forms）・入力中プレビュー算出（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)、[ADR-016](adr/ADR-016-frontend-angular-and-ngx-fluentui.md)） |
+| UI コンポーネント | `@neko3cs/ngx-fluentui-angular` + `@fluentui/tokens` | Fluent 2（`@fluentui/react-components` v9 準拠） | 業務ツール向けの表・フォーム・ダイアログ品質とアクセシビリティ確保（[ADR-016](adr/ADR-016-frontend-angular-and-ngx-fluentui.md)） |
 | データベース | SQLite（`rusqlite` `bundled`） | 静的リンク、スキーマ版数 `1.1.0` | オフライン完結・ネイティブ ABI 不一致の排除・実 SQLite 結合テスト（[ADR-013](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md)） |
 | Excel 出力 | `rust_xlsxwriter` | Rust 完結 | Node ランタイム不要で GUI / CLI 双方から数式入り `.xlsx` を生成（[ADR-005](adr/ADR-005-excel-export-formulas.md)、[ADR-013](adr/ADR-013-rusqlite-and-rust-xlsxwriter.md)） |
 | 自動更新 | `tauri-plugin-updater` + GitHub Releases | Ed25519 署名付き `latest.json` | 配布インフラ不要で更新検知・改ざん検証・再起動適用を実現（[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)） |
@@ -139,7 +141,7 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 | DB 接続・アクセス | `rusqlite`（`bundled`）同期 API、WAL モード + 外部キー制約有効 | プロセスごとに接続を 1 本開き、終了時に閉じる。外部キー制約を有効にして `ON DELETE CASCADE` に削除を委ねる |
 | トランザクション・排他制御 | 書き込み・初期化は `BEGIN IMMEDIATE`、読み取りは読み取りトランザクション | 1 操作に伴う複数書き込み（プロジェクト複製、機能の追加・編集・削除と更新日時更新）は 1 トランザクションにまとめ、途中失敗時は全取り消しする。同期 API のためトランザクション内に非同期処理を挟まない |
 | 集計・設定解析 | アプリ側集計（`domain/`）、設定フォールバック解析（`repositories/` + `domain/`） | SQL の `SUM` を使わず `domain/` に集約する。設定の JSON 破損・欠損・型違いでも例外にせず既定値へフォールバックし、設定ビュー・算出・Excel 同梱表の 3 箇所で同じ補完関数を使う |
-| GUI ↔ CLI 連携（外部変更検知） | 共有 SQLite + `PRAGMA data_version` ポーリング（250ms 間隔） | 他接続のコミットを検知したら `studio:data-changed` イベントを通知し、`useFpStudioApp` が再読込・再試行を行う。新しい通知や GUI 操作により古くなった結果は適用しない（[ADR-010](adr/ADR-010-cli-gui-shared-sqlite-data-version.md)） |
+| GUI ↔ CLI 連携（外部変更検知） | 共有 SQLite + `PRAGMA data_version` ポーリング（250ms 間隔） | 他接続のコミットを検知したら `studio:data-changed` イベントを通知し、`AppStateService` が再読込・再試行を行う。新しい通知や GUI 操作により古くなった結果は適用しない（[ADR-010](adr/ADR-010-cli-gui-shared-sqlite-data-version.md)） |
 | 更新フィード連携 | HTTPS GET（GitHub Releases `latest.json`）+ Ed25519 署名検証 | 唯一の外部通信であり業務データは送信しない。デバッグビルド（`cfg!(debug_assertions)`）では起動時の自動確認を抑止する（[ADR-015](adr/ADR-015-tauri-plugin-updater-github-releases.md)） |
 
 ### スキーマ移行方式
@@ -202,12 +204,12 @@ Linux では Tauri 既定の `XDG_DATA_HOME` ではなく `XDG_CONFIG_HOME`（�
 
 ### エラー伝播と利用者向け文言
 
-- **内容**: `fp-studio-core` の `services/` が日本語メッセージを持つ `StudioError` を返し、Tauri コマンド経由でフロントエンドへ伝える。フロントエンドは `useFpStudioApp` の `runAction` で捕捉してメッセージバーに表示し、フロントエンド側でメッセージを組み立て直さない。文面の正本は [specification.md](specification.md#エラー通知仕様) とする。
+- **内容**: `fp-studio-core` の `services/` が日本語メッセージを持つ `StudioError` を返し、Tauri コマンド経由でフロントエンドへ伝える。フロントエンドは `AppStateService` の `runAction` で捕捉してメッセージバーに表示し、フロントエンド側でメッセージを組み立て直さない。文面の正本は [specification.md](specification.md#エラー通知仕様) とする。
 - **採用理由**: GUI と CLI で同じエラー理由を返せるようにし、エラー表示・処理中フラグの制御漏れを防ぐため。
 
 ### スタイルとコマンド契約
 
-- **内容**: UI スタイルは Fluent UI の `makeStyles` と `tokens.*` を使い、色・余白の直値を書かない。フロントエンドの Tauri 呼び出しと型は `src/src/commands/` と `src/src/domain/fp.ts` に集約する。
+- **内容**: UI スタイルはコンポーネントの CSS に書き、色・余白は `@fluentui/tokens` の CSS カスタムプロパティ（`var(--colorNeutralBackground1)` など）を使って直値を書かない。Fluent コンポーネントは `@neko3cs/ngx-fluentui-angular/<名前>` のセカンダリエントリポイントから読み込む。フロントエンドの Tauri 呼び出しと型は `src/src/commands/` と `src/src/domain/fp.ts` に集約する。
 - **採用理由**: テーマ一貫性と WKWebView / WebView2 間の描画安定性を保ち、IPC 契約の検証箇所を 1 箇所に閉じるため。
 
 ### テスト名

@@ -5,7 +5,7 @@
   "identifier": "com.fpstudio.app",
   "build": {
     "frontendDist": "../dist",
-    "devUrl": "http://localhost:5173",
+    "devUrl": "http://localhost:4200",
     "beforeDevCommand": "pnpm run dev:web",
     "beforeBuildCommand": "pnpm run build:web"
   },

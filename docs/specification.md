@@ -9,8 +9,9 @@
 ```mermaid
 flowchart TB
     subgraph frontend["フロントエンド（src/src/）"]
-        components["components / App"]
-        hooks["hooks"]
+        components["app/ — Angular コンポーネント"]
+        services["services/ — アプリ状態・エラー・配色"]
+        forms["forms/ — 入力状態と検証"]
         cmdclient["commands/ — Tauri invoke / listen 呼び出し"]
         tsfp["domain/fp.ts — 型と入力中プレビュー算出"]
     end
@@ -35,9 +36,11 @@ flowchart TB
 
     dbfile[("SQLite")]
 
-    components --> hooks
-    hooks --> cmdclient
-    hooks -.-> tsfp
+    components --> services
+    components --> forms
+    services --> forms
+    services --> cmdclient
+    forms -.-> tsfp
     cmdclient -->|Tauri IPC| tcmd
     tcmd --> service
     tcmd --> exporter
@@ -73,11 +76,11 @@ flowchart TB
 
 | 責務 | 守ること |
 | :--- | :--- |
-| Tauri コマンド・イベント呼び出し | `commands/` に集約する。コマンド名・引数・戻り値の型をここに閉じる |
-| アプリ全体の状態と副作用 | プロジェクト一覧・選択中プロジェクト・設定・アップデート状態の保持と、`commands/` の呼び出しを 1 つのフック（`useFpStudioApp`）に集約する。コンポーネントから `commands/` や `invoke` を直接呼ばない |
-| フォームの入力状態 | フォームごとの専用フックに分ける。入力値・プレビュー・送信可否・編集モードはフォーム側のフックが持ち、保存はアプリ全体のフックへ委ねる |
-| ビューの切り替えとレイアウト | `App` が担う。業務上の状態を持たない |
-| 想定外の例外 | 描画中の想定外の例外は `RendererErrorBoundary` が受け止め、画面全体が白くなる代わりに再読み込みできる表示へ切り替える |
+| Tauri コマンド・イベント呼び出し | `commands/` のサービスに集約する。コマンド名・引数・戻り値の型をここに閉じ、イベントの購読は `Observable` として提供する |
+| アプリ全体の状態と副作用 | プロジェクト一覧・選択中プロジェクト・設定・アップデート状態の保持と、`commands/` の呼び出しを 1 つのサービス（`services/` の `AppStateService`）に集約する。コンポーネントから `commands/` や `invoke` を直接呼ばない |
+| フォームの入力状態 | フォームごとのクラス（`forms/`）に分け、Signal Forms で入力欄と結ぶ。入力値・プレビュー・送信可否・編集モードはフォーム側が持ち、保存は `AppStateService` へ委ねる |
+| ビューの切り替えとレイアウト | `AppComponent` が担う。業務上の状態を持たない。OS の配色への追従は `ColorSchemeService` が担う |
+| 想定外の例外 | Angular の `ErrorHandler`、未処理の Promise 拒否、`window` の実行時エラーを `AppErrorService` に集約し、再読み込みできる表示へ切り替える |
 
 - **プロジェクトと機能に対する操作の実行は、単一の窓口（`runAction`）を通す。** 処理中フラグを立てる、直前のエラー表示を消す、例外を捕捉してメッセージへ変換する、処理中フラグを下ろす、の 4 つをここに集約する。個々の操作で try/catch を書かない（利用者から見た動作は [処理中の操作可否とエラー表示](#処理中の操作可否とエラー表示)）。アップデートの確認・インストールと起動時の初期読み込みは、この窓口を通らない。アップデートの結果はアップデート状態として通知カードへ、初期読み込みの失敗はメッセージバーへ出す
 - **入力中のプレビューは `src/domain/fp.ts` で即時算出し、保存時の確定は `fp-studio-core` で算出する。** 両者とも設定に保持された規則・重みを渡し、境界値・プロパティベーステストで結果の一致を担保する（[ADR-014](adr/ADR-014-rust-core-and-ts-preview-sync.md)）
