@@ -1,0 +1,47 @@
+:host {
+  display: contents;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalS);
+  padding: var(--spacingVerticalM) var(--spacingHorizontalL);
+  background-color: var(--colorNeutralBackground1);
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke1);
+  border-radius: var(--borderRadiusLarge);
+  box-shadow: var(--shadow16);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacingHorizontalM);
+}
+
+.message {
+  color: var(--colorNeutralForeground2);
+}
+
+.track {
+  height: 6px;
+  border-radius: var(--borderRadiusCircular);
+  background-color: var(--colorNeutralBackground5);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  border-radius: var(--borderRadiusCircular);
+  background-color: var(--colorBrandBackground);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacingHorizontalS);
+  padding-top: var(--spacingVerticalXS);
+}

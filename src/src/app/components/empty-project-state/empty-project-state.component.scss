@@ -1,0 +1,36 @@
+:host {
+  display: contents;
+}
+
+.root {
+  flex: 1;
+  height: 100%;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacingVerticalM);
+  padding: var(--spacingHorizontalXXL);
+  text-align: center;
+}
+
+.icon {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--borderRadiusXLarge);
+  background-color: var(--colorBrandBackground2);
+  color: var(--colorBrandForeground1);
+}
+
+h2 {
+  margin: 0;
+}
+
+.subtitle {
+  max-width: 400px;
+  color: var(--colorNeutralForeground3);
+}

@@ -1,0 +1,128 @@
+<div class="scroller">
+  <div class="container">
+    <header class="title-group">
+      <h1 fuiText preset="title2">設定</h1>
+      <span fuiText preset="body2" class="muted">
+        デフォルト生産性の設定と、IFPUG の難易度ルールと重みの参照値です。
+      </span>
+    </header>
+
+    <section class="section">
+      <div class="title-group">
+        <h2 fuiText preset="subtitle2">デフォルト生産性</h2>
+        <span fuiText preset="caption1" class="muted">
+          以後に新規作成するプロジェクトの生産性になります。既存のプロジェクトは変わりません。
+        </span>
+      </div>
+      <div class="productivity-row">
+        <fui-field class="field" label="デフォルト生産性 (人日 / FP)">
+          <fui-input
+            data-testid="default-productivity-input"
+            inputmode="decimal"
+            [formField]="form().fields.productivity"
+          />
+        </fui-field>
+        <button
+          fuiButton
+          type="button"
+          appearance="primary"
+          data-testid="default-productivity-save-button"
+          [disabled]="isBusy() || !form().canSubmit()"
+          (click)="save.emit()"
+        >
+          値を更新
+        </button>
+      </div>
+    </section>
+
+    <!-- IFPUG 標準のルールと重みは読み取り専用。入力欄を置かない。 -->
+    <section class="section">
+      <div class="section-header">
+        <div class="title-group">
+          <h2 fuiText preset="subtitle2">難易度ルール</h2>
+          <span fuiText preset="caption1" class="muted">IFPUG 標準ルール</span>
+        </div>
+        <fui-badge appearance="tint" color="subtle" shape="rounded" size="small">
+          読み取り専用
+        </fui-badge>
+      </div>
+      <div class="table-wrapper">
+        <table fuiTable size="small">
+          <thead fuiTableHeader>
+            <tr fuiTableRow>
+              <th fuiTableHeaderCell>機能種別</th>
+              @for (label of ruleColumns; track label) {
+                <th fuiTableHeaderCell>
+                  <span class="numeric">{{ label }}</span>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody fuiTableBody>
+            @for (rule of settings().difficultyRules; track rule.functionType) {
+              <tr fuiTableRow>
+                <td fuiTableCell>
+                  <span fuiText preset="body1Strong">
+                    {{ rule.functionType }}（{{ referenceLabel(rule.functionType) }}）
+                  </span>
+                </td>
+                <td fuiTableCell>
+                  <span class="numeric">{{ rule.det[0] }}</span>
+                </td>
+                <td fuiTableCell>
+                  <span class="numeric">{{ rule.det[1] }}</span>
+                </td>
+                <td fuiTableCell>
+                  <span class="numeric">{{ rule.reference[0] }}</span>
+                </td>
+                <td fuiTableCell>
+                  <span class="numeric">{{ rule.reference[1] }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-header">
+        <div class="title-group">
+          <h2 fuiText preset="subtitle2">重み</h2>
+          <span fuiText preset="caption1" class="muted">IFPUG デフォルト重み</span>
+        </div>
+        <fui-badge appearance="tint" color="subtle" shape="rounded" size="small">
+          読み取り専用
+        </fui-badge>
+      </div>
+      <div class="table-wrapper">
+        <table fuiTable size="small">
+          <thead fuiTableHeader>
+            <tr fuiTableRow>
+              <th fuiTableHeaderCell>機能種別</th>
+              @for (level of levels; track level) {
+                <th fuiTableHeaderCell>
+                  <span class="numeric">{{ level }}</span>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody fuiTableBody>
+            @for (type of types; track type) {
+              <tr fuiTableRow>
+                <td fuiTableCell>
+                  <span fuiText preset="body1Strong">{{ type }}</span>
+                </td>
+                @for (level of levels; track level) {
+                  <td fuiTableCell>
+                    <span class="numeric">{{ settings().weightTable[type][level] }}</span>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>

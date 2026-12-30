@@ -1,0 +1,45 @@
+<section class="surface">
+  <button
+    fuiButton
+    type="button"
+    appearance="subtle"
+    class="header-button"
+    aria-controls="project-productivity-panel-content"
+    data-testid="project-productivity-accordion-button"
+    [attr.aria-expanded]="isOpen()"
+    (click)="isOpen.set(!isOpen())"
+  >
+    <span class="row">
+      <span fuiText preset="body1Strong">プロジェクト生産性</span>
+      <fui-badge appearance="tint" color="subtle" shape="rounded" class="rate">
+        {{ form().value() }} 人日 / FP
+      </fui-badge>
+    </span>
+    <span class="row muted">
+      <span fuiText preset="caption1">{{ isOpen() ? '閉じる' : '編集' }}</span>
+      <span class="chevron" [class.open]="isOpen()">▾</span>
+    </span>
+  </button>
+
+  @if (isOpen()) {
+    <div class="panel" id="project-productivity-panel-content">
+      <fui-field class="field" label="このプロジェクトの生産性 (人日 / FP)">
+        <fui-input
+          data-testid="project-productivity-input"
+          inputmode="decimal"
+          [formField]="form().fields.productivity"
+        />
+      </fui-field>
+      <button
+        fuiButton
+        type="button"
+        appearance="primary"
+        data-testid="project-productivity-save-button"
+        [disabled]="isBusy() || !form().canSubmit()"
+        (click)="save.emit()"
+      >
+        値を更新
+      </button>
+    </div>
+  }
+</section>

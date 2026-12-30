@@ -175,6 +175,9 @@ dist
 
 # Stryker mutation testing temporary files
 .stryker-tmp
+
+# Angular CLI cache
+.angular/
 test-results
 reports
 

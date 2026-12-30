@@ -1,11 +1,16 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type Locator } from '@playwright/test'
 
 import { mockTauri, type FakeBackend } from './tauri-mock'
 
+// data-testid は Fluent コンポーネントの外枠に付くため、入力は内側の要素を操作する。
+function field(page: Page, testId: string): Locator {
+  return page.getByTestId(testId).locator('input, textarea, select')
+}
+
 async function createProject(page: Page, name: string, description: string): Promise<void> {
   await page.getByTestId('open-create-project-dialog-button').click()
-  await page.getByTestId('project-name-input').fill(name)
-  await page.getByTestId('project-description-input').fill(description)
+  await field(page, 'project-name-input').fill(name)
+  await field(page, 'project-description-input').fill(description)
   await page.getByTestId('create-project-button').click()
 
   await expect(page.getByTestId('project-list').getByText(name)).toBeVisible()
@@ -24,11 +29,11 @@ async function addFunctionEntry(
     expectedPreview?: string
   }
 ): Promise<void> {
-  await page.getByTestId('function-name-input').fill(input.name)
-  await page.getByTestId('function-type-select').selectOption(input.functionType)
-  await page.getByTestId('det-input').fill(input.det)
-  await page.getByTestId('reference-count-input').fill(input.referenceCount)
-  await page.getByTestId('function-note-input').fill(input.note)
+  await field(page, 'function-name-input').fill(input.name)
+  await field(page, 'function-type-select').selectOption(input.functionType)
+  await field(page, 'det-input').fill(input.det)
+  await field(page, 'reference-count-input').fill(input.referenceCount)
+  await field(page, 'function-note-input').fill(input.note)
 
   if (input.expectedPreview) {
     await expect(page.getByTestId('function-preview')).toContainText(input.expectedPreview)
@@ -90,20 +95,33 @@ test.describe('サイドメニュー', () => {
   }
 })
 
+test.describe('起動の失敗', () => {
+  test('画面を作れなかったときは、真っ白にせず案内を表示する', async ({ page }) => {
+    // 配色の監視を始められず、AppComponent の生成に失敗する。
+    await page.addInitScript(() =>
+      Object.assign(window, { matchMedia: () => ({ matches: false }) })
+    )
+
+    await page.reload()
+
+    await expect(page.getByRole('alert')).toContainText('FP Studio を起動できませんでした。')
+  })
+})
+
 test.describe('FP Studio 業務シナリオ', () => {
   test.describe('SC-001 プロジェクト作成・FP 計測・Excel 出力', () => {
     test('プロジェクト作成から FP 集計まで完了できる', async ({ page }) => {
       await createProject(page, '販売管理システム刷新', '受注から請求までの見積')
 
-      await page.getByTestId('function-name-input').fill('受注登録')
-      await page.getByTestId('function-type-select').selectOption('EI')
-      await page.getByTestId('det-input').fill('0')
-      await page.getByTestId('reference-count-input').fill('2')
+      await field(page, 'function-name-input').fill('受注登録')
+      await field(page, 'function-type-select').selectOption('EI')
+      await field(page, 'det-input').fill('0')
+      await field(page, 'reference-count-input').fill('2')
       await expect(page.getByTestId('function-preview')).toContainText('入力待ち')
       await expect(page.getByTestId('add-function-button')).toBeDisabled()
 
-      await page.getByTestId('det-input').fill('12')
-      await page.getByTestId('reference-count-input').fill('-1')
+      await field(page, 'det-input').fill('12')
+      await field(page, 'reference-count-input').fill('-1')
       await expect(page.getByTestId('function-preview')).toContainText('入力待ち')
       await expect(page.getByTestId('add-function-button')).toBeDisabled()
 
@@ -145,10 +163,38 @@ test.describe('FP Studio 業務シナリオ', () => {
     })
   })
 
+  test.describe('SC-001 入力欄での Enter', () => {
+    test('Enter を押しても保存せず、ボタンを押したときだけ保存する', async ({ page }) => {
+      const saved = (command: string): number =>
+        backend.commands.filter((called) => called === command).length
+      await createProject(page, '日本語変換の確認', '')
+
+      await field(page, 'function-name-input').fill('受注登録')
+      await field(page, 'function-name-input').press('Enter')
+      await page.getByTestId('add-function-button').click()
+      await expect(page.getByTestId('summary-function-count')).toHaveText('1')
+      expect(saved('create_function_entry')).toBe(1)
+
+      await page.getByTestId('project-productivity-accordion-button').click()
+      await field(page, 'project-productivity-input').fill('2')
+      await field(page, 'project-productivity-input').press('Enter')
+      await page.getByTestId('project-productivity-save-button').click()
+      await expect(page.getByTestId('summary-estimated-effort')).toHaveText('6 人日')
+      expect(saved('update_project_productivity')).toBe(1)
+
+      await openView(page, 'settings')
+      await field(page, 'default-productivity-input').fill('3')
+      await field(page, 'default-productivity-input').press('Enter')
+      await page.getByTestId('default-productivity-save-button').click()
+      await expect(field(page, 'default-productivity-input')).toHaveValue('3.00')
+      expect(saved('update_settings')).toBe(1)
+    })
+  })
+
   test.describe('SC-001 プロジェクト作成と Excel 出力の分岐', () => {
     test('名前が空または空白のみの場合はプロジェクトを作成できない', async ({ page }) => {
       await page.getByTestId('open-create-project-dialog-button').click()
-      const name = page.getByTestId('project-name-input')
+      const name = field(page, 'project-name-input')
       const create = page.getByTestId('create-project-button')
 
       await expect(create).toBeDisabled()
@@ -202,14 +248,14 @@ test.describe('FP Studio 業務シナリオ', () => {
       await expect(page.getByTestId('summary-estimated-effort')).toHaveText('5 人日')
 
       await page.getByTestId('project-productivity-accordion-button').click()
-      await page.getByTestId('project-productivity-input').fill('0.004')
+      await field(page, 'project-productivity-input').fill('0.004')
       await page.getByTestId('project-productivity-save-button').click()
       await expect(page.getByTestId('app-error-message')).toContainText(
         '生産性は0より大きい数値で入力してください。'
       )
       await expect(page.getByTestId('summary-estimated-effort')).toHaveText('5 人日')
 
-      await page.getByTestId('project-productivity-input').fill('1.5')
+      await field(page, 'project-productivity-input').fill('1.5')
       await page.getByTestId('project-productivity-save-button').click()
 
       await expect(page.getByTestId('summary-estimated-effort')).toHaveText('6 人日')
@@ -236,18 +282,18 @@ test.describe('FP Studio 業務シナリオ', () => {
       await expect(page.getByTestId('summary-estimated-effort')).toHaveText('3.75 人日')
 
       await openView(page, 'settings')
-      await expect(page.getByTestId('default-productivity-input')).toHaveValue('1.25')
+      await expect(field(page, 'default-productivity-input')).toHaveValue('1.25')
 
       // 丸めると 0 になる値は保存されず、入力エラーがメッセージバーに出る
-      await page.getByTestId('default-productivity-input').fill('0.004')
+      await field(page, 'default-productivity-input').fill('0.004')
       await page.getByTestId('default-productivity-save-button').click()
       await expect(page.getByTestId('app-error-message')).toContainText(
         '生産性は0より大きい数値で入力してください。'
       )
 
-      await page.getByTestId('default-productivity-input').fill('1.00')
+      await field(page, 'default-productivity-input').fill('1.00')
       await page.getByTestId('default-productivity-save-button').click()
-      await expect(page.getByTestId('default-productivity-input')).toHaveValue('1.00')
+      await expect(field(page, 'default-productivity-input')).toHaveValue('1.00')
       await expect(page.getByTestId('default-productivity-save-button')).toBeDisabled()
 
       await openView(page, 'projects')
@@ -266,7 +312,7 @@ test.describe('FP Studio 業務シナリオ', () => {
       await expect(page.getByTestId('summary-project-name')).toHaveText('新規プロジェクト')
       await expect(page.getByTestId('summary-estimated-effort')).toHaveText('3 人日')
       await openView(page, 'settings')
-      await expect(page.getByTestId('default-productivity-input')).toHaveValue('1.00')
+      await expect(field(page, 'default-productivity-input')).toHaveValue('1.00')
     })
   })
 
@@ -314,13 +360,13 @@ test.describe('FP Studio 業務シナリオ', () => {
       await expect(
         page.getByRole('heading', { name: '営業支援システム の機能を編集' })
       ).toBeVisible()
-      await expect(page.getByTestId('function-name-input')).toBeVisible()
+      await expect(field(page, 'function-name-input')).toBeVisible()
 
-      await page.getByTestId('function-name-input').fill('商談詳細照会')
-      await page.getByTestId('function-type-select').selectOption('EO')
-      await page.getByTestId('det-input').fill('25')
-      await page.getByTestId('reference-count-input').fill('4')
-      await page.getByTestId('function-note-input').fill('詳細画面と履歴表示')
+      await field(page, 'function-name-input').fill('商談詳細照会')
+      await field(page, 'function-type-select').selectOption('EO')
+      await field(page, 'det-input').fill('25')
+      await field(page, 'reference-count-input').fill('4')
+      await field(page, 'function-note-input').fill('詳細画面と履歴表示')
       await expect(page.getByTestId('function-preview')).toContainText('High / 7 FP')
       await page.getByTestId('add-function-button').click()
 
@@ -348,12 +394,12 @@ test.describe('FP Studio 業務シナリオ', () => {
         note: ''
       })
       await page.getByRole('button', { name: '伝票登録 を編集' }).click()
-      await page.getByTestId('function-name-input').fill('変更後の機能')
-      await page.getByTestId('det-input').fill('25')
+      await field(page, 'function-name-input').fill('変更後の機能')
+      await field(page, 'det-input').fill('25')
       await page.getByRole('button', { name: '編集をキャンセル' }).click()
 
       await expect(page.getByRole('heading', { name: '機能を追加' })).toBeVisible()
-      await expect(page.getByTestId('function-name-input')).toHaveValue('')
+      await expect(field(page, 'function-name-input')).toHaveValue('')
       const entries = page.getByTestId('function-entry-table-body')
       await expect(entries.getByText('伝票登録')).toBeVisible()
       await expect(entries.getByText('変更後の機能')).toHaveCount(0)
@@ -415,12 +461,12 @@ test.describe('FP Studio 業務シナリオ', () => {
   test.describe('SC-003 初回起動と IFPUG 参照値', () => {
     test('初期値のデフォルト生産性が設定画面と新規プロジェクトに反映される', async ({ page }) => {
       await openView(page, 'settings')
-      await expect(page.getByTestId('default-productivity-input')).toHaveValue('1.25')
+      await expect(field(page, 'default-productivity-input')).toHaveValue('1.25')
 
       await openView(page, 'projects')
       await createProject(page, '初回見積', '初期値の確認')
       await page.getByTestId('project-productivity-accordion-button').click()
-      await expect(page.getByTestId('project-productivity-input')).toHaveValue('1.25')
+      await expect(field(page, 'project-productivity-input')).toHaveValue('1.25')
     })
 
     test('難易度ルールと重みは読み取り専用で表示される', async ({ page }) => {
@@ -430,7 +476,9 @@ test.describe('FP Studio 業務シナリオ', () => {
       // 画面全体で編集できる欄はデフォルト生産性だけ。
       const editable = page.locator('input, textarea, select, [contenteditable="true"]')
       await expect(editable).toHaveCount(1)
-      await expect(editable).toHaveAttribute('data-testid', 'default-productivity-input')
+      await expect(
+        page.getByTestId('default-productivity-input').locator('input, textarea, select')
+      ).toHaveCount(1)
     })
   })
 

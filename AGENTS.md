@@ -30,7 +30,7 @@ make dev      # Start the development app
 make build    # Type-check and build the installers (bundles the CLI)
 make check    # Check formatting, lint, types, and Rust docs without editing source files
 make test     # Run unit and integration tests
-make test-e2e # Run Playwright against Vite with a mocked Tauri IPC
+make test-e2e # Run Playwright against the Angular dev server with a mocked Tauri IPC
 ```
 
 Run individual pnpm and cargo commands from `src/` (the Cargo workspace root). See `src/package.json` for available scripts.
@@ -86,3 +86,7 @@ Things that have actually cost time. Not derivable from the code.
 - `externalBin` is only in `src-tauri/tauri.bundle.conf.json`, and `createUpdaterArtifacts` only in `tauri.release.conf.json`. Moving them into `tauri.conf.json` makes `cargo check` fail without a built CLI, and local builds fail without the signing key.
 - `DifficultyRule.det` buckets with strict `<`, `reference` with `<=`. They look symmetric and are not. The Excel formula must mirror this exactly — the exact-string assertions in `src/crates/fp-studio-core/src/export/project_excel.rs` guard it; keep them when touching either side.
 - Unit tests run on Windows in CI. Build expected file paths with `PathBuf::join` / `path.join()`, never a hardcoded `/`-separated literal (see `app_paths.rs`).
+- Keep `noEmit: false` in `src/tsconfig.spec.json`; otherwise the Angular compiler emits nothing and component tests fail with `Failed to resolve import "@oxc-project/runtime/..."`.
+- `data-testid` on `fui-input` / `fui-select` / `fui-textarea` lands on the host element; tests must target the inner `input, textarea, select`.
+- In tests that start `AppStateService`, reset `TestBed` and wait one tick before `clearMocks()`, or `unlisten` throws.
+- `fui-field` is itself a grid: inside a grid layout give it `grid-template-columns: minmax(0, 1fr)`, or inputs overflow their column (jsdom tests cannot catch this).

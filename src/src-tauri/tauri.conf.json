@@ -4,8 +4,8 @@
   "version": "../package.json",
   "identifier": "com.fpstudio.app",
   "build": {
-    "frontendDist": "../dist",
-    "devUrl": "http://localhost:5173",
+    "frontendDist": "../dist/fp-studio/browser",
+    "devUrl": "http://localhost:1420",
     "beforeDevCommand": "pnpm run dev:web",
     "beforeBuildCommand": "pnpm run build:web"
   },

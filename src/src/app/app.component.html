@@ -1,0 +1,94 @@
+<fui-fluent-provider [theme]="colorScheme.theme()">
+  @if (errors.fatalError(); as fatalError) {
+    <app-renderer-error-fallback [error]="fatalError" />
+  } @else if (state.isLoading()) {
+    <div class="loading-shell">
+      <fui-card appearance="filled-alternative" class="loading-card">
+        <h1 fuiText preset="title2">FP Studio</h1>
+        <fui-spinner size="medium" />
+        <span fuiText preset="body1">ローカルデータを読み込んでいます…</span>
+      </fui-card>
+    </div>
+  } @else {
+    <div class="shell" data-testid="fp-studio-app">
+      <app-navigation
+        [selectedView]="state.view()"
+        [isOpen]="isNavOpen()"
+        (viewChange)="state.view.set($event)"
+        (toggleOpen)="isNavOpen.set(!isNavOpen())"
+      />
+      <div class="workspace">
+        @if (state.errorMessage(); as errorMessage) {
+          <div class="error-banner">
+            <fui-message-bar data-testid="app-error-message" intent="error">
+              <fui-message-bar-body>{{ errorMessage }}</fui-message-bar-body>
+            </fui-message-bar>
+          </div>
+        }
+
+        @if (state.view() === 'workspace') {
+          <div class="project-grid">
+            <app-project-sidebar
+              [form]="state.projectForm"
+              [isBusy]="state.isBusy()"
+              [projects]="state.projects()"
+              [selectedProjectId]="state.selectedProjectId()"
+              (createProject)="state.createProject()"
+              (duplicateProject)="state.duplicateProject($event)"
+              (renameProject)="state.renameProject($event.projectId, $event.name)"
+              (deleteProject)="state.deleteProject($event)"
+              (exportProject)="state.exportProjectToExcel($event)"
+              (selectProject)="state.selectProject($event)"
+            />
+            <main class="main">
+              @if (state.selectedProject(); as project) {
+                <div class="content">
+                  <app-project-summary-cards [project]="project" />
+                  <app-project-productivity-panel
+                    [form]="state.productivityForm"
+                    [isBusy]="state.isBusy()"
+                    (save)="state.updateProjectProductivity()"
+                  />
+                  <app-function-entry-form
+                    [form]="state.entryForm"
+                    [isBusy]="state.isBusy()"
+                    [projectName]="project.name"
+                    (save)="state.submitFunctionEntry()"
+                    (cancelEdit)="state.cancelEditingFunctionEntry()"
+                  />
+                  <app-function-entry-table
+                    [entries]="project.entries"
+                    [isBusy]="state.isBusy()"
+                    (editEntry)="state.startEditingFunctionEntry($event)"
+                    (deleteEntry)="state.deleteFunctionEntry($event)"
+                  />
+                </div>
+              } @else {
+                <app-empty-project-state />
+              }
+            </main>
+          </div>
+        } @else {
+          <div class="settings-container">
+            <app-settings-panel
+              [settings]="state.studioSettings()"
+              [form]="state.defaultProductivityForm"
+              [isBusy]="state.isBusy()"
+              (save)="state.updateDefaultProductivity()"
+            />
+          </div>
+        }
+      </div>
+      @if (state.updateState().status !== 'idle') {
+        <div class="update-toast">
+          <app-update-status-card
+            [state]="state.updateState()"
+            (checkForUpdates)="state.checkForUpdates()"
+            (installUpdate)="state.installUpdate()"
+            (openReleasePage)="state.openReleasePage()"
+          />
+        </div>
+      }
+    </div>
+  }
+</fui-fluent-provider>

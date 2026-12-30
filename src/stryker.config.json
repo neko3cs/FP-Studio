@@ -16,16 +16,15 @@
   "mutate": [
     "src/domain/fp.ts",
     "src/commands/*.ts",
-    "!src/commands/*.test.ts",
-    "src/RendererErrorBoundary.tsx",
+    "src/services/*.ts",
+    "src/forms/*.ts",
     "src/rendererErrorUtils.ts",
-    "src/hooks/useFunctionEntryForm.ts",
-    "src/hooks/useProjectForm.ts",
-    "src/hooks/useProjectProductivityForm.ts"
+    "!src/**/*.test.ts"
   ],
   "ignorePatterns": [
     "coverage",
     "dist",
+    ".angular",
     "reports",
     "playwright-report",
     "test-results",

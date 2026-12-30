@@ -1,12 +1,12 @@
 # FP Studio 開発ガイド
 
-FP Studio は、Tauri v2（Rust バックエンド + React / Fluent UI フロントエンド）で構成されたデスクトップアプリケーションです。開発時は `src/` を起点に動作を確認します。
+FP Studio は、Tauri v2（Rust バックエンド + Angular / Fluent UI フロントエンド）で構成されたデスクトップアプリケーションです。開発時は `src/` を起点に動作を確認します。
 
 ## リポジトリ構成
 
 `src/` は pnpm プロジェクト兼 Cargo ワークスペースです。
 
-- `src/src/`: React + Fluent UI のフロントエンド。
+- `src/src/`: Angular + `@neko3cs/ngx-fluentui-angular` のフロントエンド。`app/`（コンポーネント）、`services/`、`forms/`、`commands/`、`domain/` に分かれます。
 - `src/src-tauri/`: Tauri GUI クレート（コマンド・ダイアログ・プラグイン）。
 - `src/crates/fp-studio-core/`: UI に依存しないコア（算出・SQLite・Excel 出力・更新状態）。
 - `src/crates/fp-studio-cli/`: CLI。コアだけに依存します。
@@ -28,7 +28,7 @@ make setup
 make dev
 ```
 
-`make dev` は Vite の開発サーバーと Tauri アプリを起動します。開発用ビルドでは更新の自動確認を行いません。`make build` はインストーラーを作成します。
+`make dev` は Angular の開発サーバー（ポート 1420）と Tauri アプリを起動します。開発用ビルドでは更新の自動確認を行いません。`make build` はインストーラーを作成します。
 
 ### CLI の開発時起動
 
@@ -61,17 +61,17 @@ CI の構成・方針は [テスト方針の「CI での実行」](../docs/tests
 
 - `make cargo-test`: `cargo test --workspace`。実 SQLite、移行、CLI、Excel 数式、IPC 契約を検証します。
 - `make test`: Vitest で単体・結合テストを実行します。
-- `make test-e2e`: Vite の開発サーバーを Tauri IPC モックに接続し、Playwright を実行します。初回は `pnpm exec playwright install chromium` が必要です。
+- `make test-e2e`: Angular の開発サーバーを Tauri IPC モックに接続し、Playwright を実行します。初回は `pnpm exec playwright install chromium` が必要です。
 - `pnpm test:pbt`: `*.pbt.test.ts` のみを実行します。Rust のプロパティベーステストは `cargo test` に含まれます。
 - `pnpm test:coverage` / `pnpm test:mutation`: カバレッジと Stryker の変異テストです。`make test-mutation` は `cargo mutants` も実行します。
 
 ### カバレッジの基準
 
-このリポジトリでは **branch coverage を品質基準** にしており、対象ユニットの **branch coverage が 80% 未満** の場合は `npm run test:coverage` が失敗します。テスト対象の条件分岐やエラー状態を漏れなく扱うことが求められます。
+このリポジトリでは **branch coverage を品質基準** にしており、対象ファイルの branch coverage が `vitest.config.ts` の `coverage.thresholds` を下回る場合は `pnpm test:coverage` が失敗します。テスト対象の条件分岐やエラー状態を漏れなく扱うことが求められます。
 
 ### Mutation テストの確認
 
-`npm run test:mutation` は Stryker が Vitest を呼び出し、mutation score を算出します。結果はコンソールとともに `src/reports/mutation/html/index.html` に保存されるので、出力をブラウザで確認してください。Mutation score が **60% 未満** の場合は基準未達成です。
+`pnpm test:mutation` は Stryker が Vitest を呼び出し、mutation score を算出します。結果はコンソールとともに `src/reports/mutation/mutation.html` に保存されるので、出力をブラウザで確認してください。Mutation score が `stryker.config.json` の `thresholds.break` を下回る場合は基準未達成です。
 
 Mutation score は、テストが本当にロジックの壊れを見つけられるか（壊れたロジックを壊れたままにしないか）を示す指標です。カバレッジと Mutation を併用することで、AIが生成したテストコードも含めて堅牢性を高めます。
 

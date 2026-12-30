@@ -1,0 +1,91 @@
+fui-fluent-provider {
+  display: block;
+  height: 100%;
+}
+
+.loading-shell {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--colorNeutralBackground2);
+}
+
+.loading-card {
+  min-width: 320px;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacingVerticalM);
+  padding: var(--spacingHorizontalXXL);
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.shell {
+  position: relative;
+  height: 100%;
+  display: flex;
+  overflow: hidden;
+  background-color: var(--colorNeutralBackground2);
+  color: var(--colorNeutralForeground1);
+}
+
+.workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.error-banner {
+  padding: var(--spacingVerticalS) var(--spacingHorizontalL);
+  border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+}
+
+.project-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.settings-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalM);
+  overflow: hidden;
+  padding: var(--spacingVerticalL) var(--spacingHorizontalXL);
+}
+
+.update-toast {
+  position: fixed;
+  bottom: var(--spacingVerticalL);
+  left: var(--spacingHorizontalL);
+  z-index: 10;
+  width: 320px;
+}

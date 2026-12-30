@@ -1,5 +1,7 @@
 # ADR-012: デスクトップ基盤を Electron から Tauri v2 へ移行し、Rust を 3 クレートに分離する
 
+> [ADR-016](ADR-016-frontend-angular-and-ngx-fluentui.md) によりフロントエンドを Angular 22 + `@neko3cs/ngx-fluentui-angular` へ移行（Tauri v2 と Rust 3 クレート構成は継続）。
+
 ## ステータス（Status）
 
 Accepted

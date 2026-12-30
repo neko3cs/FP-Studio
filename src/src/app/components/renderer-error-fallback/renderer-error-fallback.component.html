@@ -1,0 +1,12 @@
+<div class="shell" data-testid="renderer-error-fallback">
+  <div class="card">
+    <div>
+      <h1>画面の表示中にエラーが発生しました。</h1>
+      <p>再読み込みで復旧する場合があります。問題が続く場合は直前の操作を確認してください。</p>
+    </div>
+    <div class="message">{{ error().message }}</div>
+    <div class="actions">
+      <button fuiButton type="button" appearance="primary" (click)="reload()">再読み込み</button>
+    </div>
+  </div>
+</div>
