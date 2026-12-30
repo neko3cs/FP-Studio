@@ -1,8 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { UpdateState } from '../../domain/update'
-import { buttonByText } from './test-helpers'
+import type { UpdateState } from '../../../domain/update'
+import { buttonByText } from '../test-helpers'
 import { UpdateStatusCardComponent } from './update-status-card.component'
 
 async function render(state: UpdateState): Promise<ComponentFixture<UpdateStatusCardComponent>> {

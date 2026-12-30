@@ -2,9 +2,9 @@ import { signal } from '@angular/core'
 import { TestBed, type ComponentFixture } from '@angular/core/testing'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 
-import { ProductivityForm } from '../../forms/productivity-form'
+import { ProductivityForm } from '../../../forms/productivity-form'
 import { ProjectProductivityPanelComponent } from './project-productivity-panel.component'
-import { byTestId } from './test-helpers'
+import { byTestId } from '../test-helpers'
 
 interface Rendered {
   fixture: ComponentFixture<ProjectProductivityPanelComponent>

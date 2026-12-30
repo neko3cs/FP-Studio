@@ -1,0 +1,108 @@
+:host {
+  display: contents;
+}
+
+.rail {
+  flex-shrink: 0;
+  width: 56px;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalM);
+  padding: var(--spacingVerticalM) var(--spacingHorizontalS);
+  background-color: var(--colorNeutralBackground3);
+  border-right: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+  transition: width var(--durationNormal) var(--curveDecelerateMid);
+  overflow: hidden;
+  user-select: none;
+
+  &.open {
+    width: 200px;
+
+    .header {
+      justify-content: space-between;
+    }
+
+    .nav-button {
+      justify-content: flex-start;
+      padding: var(--spacingVerticalXS) var(--spacingHorizontalS);
+    }
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacingHorizontalS);
+  min-height: 36px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--spacingHorizontalS);
+  min-width: 0;
+  padding-left: var(--spacingHorizontalXS);
+}
+
+.brand-badge {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--borderRadiusMedium);
+  background-color: var(--colorBrandBackground);
+  color: var(--colorNeutralForegroundOnBrand);
+}
+
+.brand-title,
+.nav-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toggle {
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacingVerticalXS);
+}
+
+.nav-button {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  justify-content: center;
+  gap: var(--spacingHorizontalS);
+  padding: var(--spacingVerticalXS) 0;
+  font-weight: var(--fontWeightRegular);
+
+  &.active {
+    background-color: var(--colorNeutralBackground1);
+    color: var(--colorBrandForeground1);
+    box-shadow: var(--shadow2);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: var(--spacingVerticalS);
+      bottom: var(--spacingVerticalS);
+      width: 3px;
+      border-radius: var(--borderRadiusCircular);
+      background-color: var(--colorBrandForeground1);
+    }
+  }
+}

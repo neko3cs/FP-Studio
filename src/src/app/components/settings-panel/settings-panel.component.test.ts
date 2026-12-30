@@ -2,10 +2,10 @@ import { signal, type WritableSignal } from '@angular/core'
 import { TestBed, type ComponentFixture } from '@angular/core/testing'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 
-import { DEFAULT_STUDIO_SETTINGS } from '../../domain/fp'
-import { ProductivityForm } from '../../forms/productivity-form'
+import { DEFAULT_STUDIO_SETTINGS } from '../../../domain/fp'
+import { ProductivityForm } from '../../../forms/productivity-form'
 import { SettingsPanelComponent } from './settings-panel.component'
-import { byTestId } from './test-helpers'
+import { byTestId } from '../test-helpers'
 
 interface Rendered {
   fixture: ComponentFixture<SettingsPanelComponent>

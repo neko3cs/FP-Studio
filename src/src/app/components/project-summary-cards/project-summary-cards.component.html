@@ -1,0 +1,25 @@
+<header class="header">
+  <div class="identity">
+    <h1 fuiText preset="title3" class="truncate" data-testid="summary-project-name">
+      {{ project().name }}
+    </h1>
+    <span fuiText preset="caption1" class="truncate muted">
+      {{ project().description || '説明なし' }}
+    </span>
+  </div>
+  <div class="metrics">
+    @for (card of cards(); track card.id) {
+      <div class="metric">
+        <span fuiText preset="caption1" class="muted">{{ card.label }}</span>
+        <span
+          fuiText
+          preset="body1Strong"
+          class="value"
+          [class.accent]="card.accent"
+          [attr.data-testid]="'summary-' + card.id"
+          >{{ card.value }}</span
+        >
+      </div>
+    }
+  </div>
+</header>

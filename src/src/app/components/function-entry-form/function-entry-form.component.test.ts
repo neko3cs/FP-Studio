@@ -2,9 +2,9 @@ import { signal } from '@angular/core'
 import { TestBed, type ComponentFixture } from '@angular/core/testing'
 import { describe, expect, it, vi } from 'vitest'
 
-import { FunctionEntryForm } from '../../forms/function-entry-form'
+import { FunctionEntryForm } from '../../../forms/function-entry-form'
 import { FunctionEntryFormComponent } from './function-entry-form.component'
-import { byTestId } from './test-helpers'
+import { byTestId } from '../test-helpers'
 
 interface Rendered {
   fixture: ComponentFixture<FunctionEntryFormComponent>

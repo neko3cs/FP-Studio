@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing'
 import { describe, expect, it } from 'vitest'
 
-import type { ProjectDetail } from '../../domain/fp'
+import type { ProjectDetail } from '../../../domain/fp'
 import { ProjectSummaryCardsComponent } from './project-summary-cards.component'
-import { byTestId } from './test-helpers'
+import { byTestId } from '../test-helpers'
 
 const project: ProjectDetail = {
   id: 'project-1',

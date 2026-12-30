@@ -28,7 +28,7 @@ make setup
 make dev
 ```
 
-`make dev` は Angular の開発サーバー（ポート 4200）と Tauri アプリを起動します。開発用ビルドでは更新の自動確認を行いません。`make build` はインストーラーを作成します。
+`make dev` は Angular の開発サーバー（ポート 1420）と Tauri アプリを起動します。開発用ビルドでは更新の自動確認を行いません。`make build` はインストーラーを作成します。
 
 ### CLI の開発時起動
 

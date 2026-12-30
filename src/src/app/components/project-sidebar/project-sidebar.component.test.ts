@@ -2,10 +2,10 @@ import { signal } from '@angular/core'
 import { TestBed } from '@angular/core/testing'
 import { describe, expect, it, vi, type Mock } from 'vitest'
 
-import type { ProjectSummary } from '../../domain/fp'
-import { ProjectForm } from '../../forms/project-form'
+import type { ProjectSummary } from '../../../domain/fp'
+import { ProjectForm } from '../../../forms/project-form'
 import { ProjectSidebarComponent } from './project-sidebar.component'
-import { byTestId } from './test-helpers'
+import { byTestId } from '../test-helpers'
 
 const project: ProjectSummary = {
   id: 'project-1',

@@ -6,7 +6,7 @@
   "author": "example.com",
   "scripts": {
     "dev": "tauri dev",
-    "dev:web": "ng serve --port 4200",
+    "dev:web": "ng serve",
     "build": "tauri build --config src-tauri/tauri.bundle.conf.json",
     "build:web": "pnpm run typecheck && ng build",
     "typecheck": "tsc --noEmit && ngc -p tsconfig.app.json --noEmit",

@@ -40,11 +40,11 @@ export default defineConfig({
         'src/services/*.ts',
         'src/forms/*.ts',
         'src/rendererErrorUtils.ts',
-        'src/app/components/function-entry-form.component.ts',
-        'src/app/components/project-summary-cards.component.ts',
-        'src/app/components/settings-panel.component.ts',
-        'src/app/components/update-status-card.component.ts',
-        'src/app/components/renderer-error-fallback.component.ts'
+        'src/app/components/function-entry-form/function-entry-form.component.ts',
+        'src/app/components/project-summary-cards/project-summary-cards.component.ts',
+        'src/app/components/settings-panel/settings-panel.component.ts',
+        'src/app/components/update-status-card/update-status-card.component.ts',
+        'src/app/components/renderer-error-fallback/renderer-error-fallback.component.ts'
       ],
       exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
       thresholds: {

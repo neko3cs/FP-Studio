@@ -1,0 +1,218 @@
+<aside aria-label="プロジェクト一覧" class="root">
+  <div class="header">
+    <div class="header-title">
+      <span fuiText preset="subtitle2">プロジェクト</span>
+      <fui-badge appearance="tint" color="subtle" shape="rounded" size="small">
+        {{ projects().length }}
+      </fui-badge>
+    </div>
+    <button
+      fuiButton
+      type="button"
+      appearance="primary"
+      size="small"
+      data-testid="open-create-project-dialog-button"
+      [disabled]="isBusy()"
+      (click)="isCreateOpen.set(true)"
+    >
+      <svg fuiButtonIcon viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M8 3V13M3 8H13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+      </svg>
+      新規作成
+    </button>
+  </div>
+
+  <fui-dialog [open]="isCreateOpen()" (openChange)="isCreateOpen.set($event)">
+    <ng-template fuiDialogSurface>
+      <fui-dialog-body>
+        <fui-dialog-title>プロジェクト新規作成</fui-dialog-title>
+        <fui-dialog-content>
+          <div class="dialog-form">
+            <fui-field label="プロジェクト名">
+              <fui-input
+                data-testid="project-name-input"
+                placeholder="例: 販売管理システム刷新"
+                [formField]="form().fields.name"
+              />
+            </fui-field>
+            <fui-field label="説明">
+              <fui-textarea
+                data-testid="project-description-input"
+                placeholder="対象業務や前提条件をひとことメモ"
+                resize="vertical"
+                [rows]="2"
+                [formField]="form().fields.description"
+              />
+            </fui-field>
+          </div>
+        </fui-dialog-content>
+        <fui-dialog-actions>
+          <button fuiButton type="button" (click)="isCreateOpen.set(false)">キャンセル</button>
+          <button
+            fuiButton
+            type="button"
+            appearance="primary"
+            data-testid="create-project-button"
+            [disabled]="isBusy() || !form().canSubmit()"
+            (click)="confirmCreate()"
+          >
+            プロジェクトを作成
+          </button>
+        </fui-dialog-actions>
+      </fui-dialog-body>
+    </ng-template>
+  </fui-dialog>
+
+  <div class="list" data-testid="project-list">
+    @for (project of projects(); track project.id) {
+      <div
+        class="item"
+        [class.selected]="project.id === selectedProjectId()"
+        [attr.data-testid]="'project-card-' + project.id"
+      >
+        <div class="item-top">
+          <button
+            fuiButton
+            type="button"
+            appearance="transparent"
+            class="select-button"
+            [disabledFocusable]="isBusy()"
+            (click)="!isBusy() && selectProject.emit(project.id)"
+          >
+            <span class="info">
+              <span fuiText preset="body1Strong" class="truncate">{{ project.name }}</span>
+              <span fuiText preset="caption1" class="truncate muted">
+                {{ project.description || '説明なし' }}
+              </span>
+            </span>
+          </button>
+
+          <fui-menu>
+            <button
+              fuiButton
+              fuiMenuTrigger
+              type="button"
+              appearance="subtle"
+              size="small"
+              class="menu-button"
+              [attr.aria-label]="project.name + ' のオプション'"
+              [disabled]="isBusy()"
+            >
+              ⋯
+            </button>
+            <ng-template fuiMenuPopover>
+              <fui-menu-list>
+                <fui-menu-item
+                  [attr.aria-label]="project.name + ' をExcelへエクスポート'"
+                  [disabled]="isBusy()"
+                  (click)="exportProject.emit(project.id)"
+                >
+                  Excelへエクスポート
+                </fui-menu-item>
+                <fui-menu-item
+                  [attr.aria-label]="project.name + ' を複製'"
+                  [disabled]="isBusy()"
+                  (click)="duplicateProject.emit(project.id)"
+                >
+                  このプロジェクトを複製
+                </fui-menu-item>
+                <fui-menu-item
+                  [attr.aria-label]="project.name + ' の名前を変更'"
+                  [disabled]="isBusy()"
+                  (click)="openRename(project)"
+                >
+                  プロジェクト名を変更
+                </fui-menu-item>
+                <fui-menu-divider />
+                <fui-menu-item
+                  class="danger"
+                  [attr.aria-label]="project.name + ' プロジェクトを削除'"
+                  [disabled]="isBusy()"
+                  (click)="pendingDeletion.set(project)"
+                >
+                  このプロジェクトを削除
+                </fui-menu-item>
+              </fui-menu-list>
+            </ng-template>
+          </fui-menu>
+        </div>
+
+        <div class="meta">
+          <fui-badge
+            appearance="tint"
+            shape="rounded"
+            size="small"
+            class="total"
+            [color]="project.id === selectedProjectId() ? 'brand' : 'informative'"
+          >
+            {{ project.totalFunctionPoints }} UFP
+          </fui-badge>
+          <div class="meta-right">
+            <span fuiText preset="caption1">{{ project.functionCount }} 機能</span>
+            <span fuiText preset="caption1">{{ project.estimatedEffortDays }} 人日</span>
+          </div>
+        </div>
+      </div>
+    } @empty {
+      <div class="empty">
+        <span fuiText preset="body2">
+          まだプロジェクトがありません。「新規作成」ボタンから1件作成してください。
+        </span>
+      </div>
+    }
+  </div>
+
+  <fui-dialog [open]="pendingRename() !== null" (openChange)="!$event && pendingRename.set(null)">
+    <ng-template fuiDialogSurface>
+      <fui-dialog-body>
+        <fui-dialog-title>プロジェクト名を変更</fui-dialog-title>
+        <fui-dialog-content>
+          <fui-field label="新しいプロジェクト名">
+            <fui-input [formField]="renameFields.name" />
+          </fui-field>
+        </fui-dialog-content>
+        <fui-dialog-actions>
+          <button fuiButton type="button" (click)="pendingRename.set(null)">キャンセル</button>
+          <button
+            fuiButton
+            type="button"
+            appearance="primary"
+            [disabled]="isBusy() || !canRename()"
+            (click)="confirmRename()"
+          >
+            変更する
+          </button>
+        </fui-dialog-actions>
+      </fui-dialog-body>
+    </ng-template>
+  </fui-dialog>
+
+  <fui-dialog
+    [open]="pendingDeletion() !== null"
+    (openChange)="!$event && pendingDeletion.set(null)"
+  >
+    <ng-template fuiDialogSurface>
+      <fui-dialog-body>
+        <fui-dialog-title>プロジェクトを削除しますか？</fui-dialog-title>
+        <fui-dialog-content class="confirm-text">
+          @if (pendingDeletion(); as project) {「{{
+              project.name
+            }}」を削除します。この操作は元に戻せません。}
+        </fui-dialog-content>
+        <fui-dialog-actions>
+          <button fuiButton type="button" (click)="pendingDeletion.set(null)">キャンセル</button>
+          <button
+            fuiButton
+            type="button"
+            appearance="primary"
+            class="danger-confirm"
+            [disabled]="isBusy()"
+            (click)="confirmDelete()"
+          >
+            削除する
+          </button>
+        </fui-dialog-actions>
+      </fui-dialog-body>
+    </ng-template>
+  </fui-dialog>
+</aside>
