@@ -135,8 +135,8 @@ import { isProjectNameSubmittable, type ProjectForm } from '../../forms/project-
                 type="button"
                 appearance="transparent"
                 class="select-button"
-                [disabled]="isBusy()"
-                (click)="selectProject.emit(project.id)"
+                [disabledFocusable]="isBusy()"
+                (click)="!isBusy() && selectProject.emit(project.id)"
               >
                 <span class="info">
                   <span fuiText preset="body1Strong" class="truncate">{{ project.name }}</span>

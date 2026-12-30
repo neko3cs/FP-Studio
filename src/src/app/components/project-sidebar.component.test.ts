@@ -46,12 +46,13 @@ describe('プロジェクト一覧', () => {
     expect(select).toHaveBeenCalledExactlyOnceWith('project-1')
   })
 
-  it('処理中はプロジェクトを選択できない', async () => {
+  it('処理中はフォーカスを保ったままプロジェクトを選択できない', async () => {
     const select = await render(true)
 
     selectButton().click()
 
-    expect(selectButton().disabled).toBe(true)
+    expect(selectButton().disabled).toBe(false)
+    expect(selectButton().getAttribute('aria-disabled')).toBe('true')
     expect(select).not.toHaveBeenCalled()
   })
 })
